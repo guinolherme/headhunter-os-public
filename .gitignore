@@ -1,0 +1,18 @@
+# Personal config & API secrets (never commit)
+dashboard/.env
+.env
+*.env
+config/profile.json
+
+# Personal runtime data
+dashboard/pipeline.json
+dashboard/contacts.json
+dashboard/interviews/
+radar_diario/
+resumes/tailored/
+resumes/*.pdf
+
+# OS & Python cache
+.DS_Store
+__pycache__/
+*.pyc

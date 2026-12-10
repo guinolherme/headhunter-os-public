@@ -1,0 +1,48 @@
+{
+  "name": "Alex Silva",
+  "brand_tag": "ALEX",
+  "headline": "Senior Solutions Engineer & AI Deployment Strategist",
+  "location": "São Paulo, Brazil",
+  "timezone": "UTC-3 (ET/CT overlap)",
+  "geo_keywords": ["brazil", "brasil", "sao paulo", "são paulo", "latam", "latin america", "south america", "americas", "anywhere", "worldwide", "global"],
+  "linkedin_url": "https://www.linkedin.com/in/seu-perfil/",
+  "linkedin_summary": "Cole aqui seu resumo do LinkedIn (Sobre + principais experiências) para que o JD Sniper, o Interview Simulator, o Profile Studio e o Career Advisor conheçam seu histórico real.",
+  "target_roles": [
+    "Solutions Engineer",
+    "Deployment Strategist",
+    "Technical Account Manager",
+    "Engagement Manager",
+    "Solutions Consultant"
+  ],
+  "negative_roles": [
+    "intern",
+    "internship",
+    "estágio",
+    "junior",
+    "jr.",
+    "sdr",
+    "bdr",
+    "recruiter",
+    "accountant",
+    "legal counsel",
+    "customer support"
+  ],
+  "confirmed_skills": [
+    "Google Cloud (GCP)",
+    "Pre-Sales & Technical Discovery",
+    "Agentic AI & LLMs",
+    "Salesforce CRM",
+    "SQL & Python Prototyping",
+    "Stakeholder Management"
+  ],
+  "red_flags": [
+    "Deep Kubernetes / Terraform DevOps",
+    "Hardcore LeetCode Backend SWE",
+    "PhD ML Research"
+  ],
+  "salary_target_brl": "R$ 15.000 – 25.000+ CLT",
+  "salary_target_usd": "US$ 4.000 – 6.000+/mês Remote",
+  "languages": ["Portuguese (Native)", "English (Fluent)", "Spanish (Conversational)"],
+  "weekly_goal": 10,
+  "talking_points": "Destaque aqui 3 a 5 conquistas mensuráveis (fórmula X-Y-Z) que o entrevistador IA e o Career Advisor devem usar como referência."
+}

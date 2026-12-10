@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HEADHUNTER OS — Executive Career Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="layout">
+    <!-- LEFT SIDEBAR RAIL -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="g-mark" aria-hidden="true">
+          <span class="gb"></span>
+          <span class="gr"></span>
+          <span class="gy"></span>
+          <span class="gg"></span>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-row">
+            <span class="brand-name" id="brand-name">HEADHUNTER</span>
+            <span class="brand-ver">OS v3</span>
+          </div>
+          <span class="brand-sub">EXECUTIVE HEADHUNTER</span>
+        </div>
+      </div>
+
+      <button type="button" class="cmd-trigger" id="btn-open-cmd">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Busca rápida...</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <div class="nav-group-label">COMMAND CENTER</div>
+      <nav class="nav-list" role="tablist">
+        <button type="button" class="nav-item active" data-view="radar" role="tab" aria-selected="true">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><line x1="12" y1="3" x2="12" y2="12"/></svg>
+          <span>Radar Live</span>
+          <span class="nav-badge" id="nav-count-radar">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="pipeline" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="14" rx="1"/></svg>
+          <span>Pipeline CRM</span>
+          <span class="nav-badge" id="nav-count-pipeline">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="sniper" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+          <span>JD Sniper</span>
+          <span class="nav-pill-new">AI</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="interview" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <span>Interview Sim</span>
+          <span class="nav-pill-live">3x</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="analytics" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>
+          <span>Métricas &amp; Reports</span>
+          <span class="nav-badge" id="nav-count-reports">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="resumes" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>Arsenal de CVs</span>
+          <span class="nav-badge" id="nav-count-resumes">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="outbound" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>Outbound Scripts</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="referrals" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Referrals CRM</span>
+          <span class="nav-badge" id="nav-count-contacts">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="executive" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          <span>Pre-Call &amp; Offer</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="profile" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile Studio</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="languages" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>Language Lab</span>
+          <span class="nav-pill-live">0-100</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="advisor" role="tab" aria-selected="false">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Career Advisor</span>
+          <span class="nav-pill-new">AI</span>
+        </button>
+      </nav>
+
+      <!-- Weekly Velocity Card inside Sidebar -->
+      <div class="velocity-box">
+        <div class="velocity-head">
+          <span>META SEMANAL</span>
+          <strong id="weekly-ratio">0 / 10</strong>
+        </div>
+        <div class="velocity-track">
+          <div class="velocity-fill" id="weekly-fill"></div>
+        </div>
+        <div class="velocity-sub" id="followup-alert">0 follow-ups D+5 vencendo hoje</div>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-footer">
+        <div class="cron-status">
+          <span class="status-dot"></span>
+          <div>
+            <div class="cron-title">Cron 08:30 BRT • Seg–Sex</div>
+            <div class="cron-sub" id="sidebar-last-scan">Sync ativo</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-full" id="btn-run-radar">
+          <svg class="btn-svg" id="scan-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span id="btn-run-radar-label">Rodar Varredura</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main">
+      <header class="header">
+        <div class="header-left">
+          <h1 id="view-title">Radar Live</h1>
+          <span class="header-meta" id="header-meta">87 ATS Boards • Google Careers BR • LinkedIn 7d</span>
+        </div>
+        <div class="header-right">
+          <button type="button" class="btn btn-glass" id="btn-theme-toggle" title="Alternar Modo Claro / Escuro">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <span id="theme-label">Claro</span>
+          </button>
+          <button type="button" class="btn btn-glass" id="btn-open-setup">Trocar / Editar Perfil</button>
+          <button type="button" class="btn btn-glass" id="btn-open-tailor">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+            Tailor CV
+          </button>
+          <button type="button" class="btn btn-glass" id="btn-new-app-top">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nova Aplicação
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: RADAR LIVE -->
+      <section class="view active" id="view-radar">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">VAGAS COM FIT</span>
+              <span class="kpi-dot dot-blue"></span>
+            </div>
+            <div class="kpi-num" id="m-total">—</div>
+            <div class="kpi-sub" id="m-geo-split">—</div>
+          </article>
+          <article class="kpi-card kpi-card-red">
+            <div class="kpi-top">
+              <span class="kpi-label">S-TIER SNIPER (80+)</span>
+              <span class="kpi-dot dot-red"></span>
+            </div>
+            <div class="kpi-num accent-red" id="m-stier">—</div>
+            <div class="kpi-sub">Alta probabilidade de entrevista</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">NOVAS HOJE</span>
+              <span class="kpi-dot dot-amber"></span>
+            </div>
+            <div class="kpi-num accent-amber" id="m-new">—</div>
+            <div class="kpi-sub">Capturadas no último ciclo</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">PIPELINE ATIVO</span>
+              <span class="kpi-dot dot-green"></span>
+            </div>
+            <div class="kpi-num accent-green" id="m-pipe">—</div>
+            <div class="kpi-sub" id="m-pipe-sub">—</div>
+          </article>
+        </div>
+
+        <div class="filter-bar">
+          <div class="search-box">
+            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="radar-search" placeholder="Filtrar empresa, cargo, localização ou stack..." autocomplete="off" />
+          </div>
+          <div class="seg-control" id="geo-pills">
+            <button type="button" class="seg-btn active" data-geo="all">Todas</button>
+            <button type="button" class="seg-btn" data-geo="remote">Remoto LATAM/BR</button>
+            <button type="button" class="seg-btn" data-geo="sp">São Paulo</button>
+            <button type="button" class="seg-btn" data-geo="google">Google BR</button>
+          </div>
+          <select id="filter-track" class="ctrl-select" aria-label="Filtrar por trilha">
+            <option value="all">Trilha: Todas</option>
+            <option value="AI_Strategist_SE">AI_Strategist_SE</option>
+            <option value="GTM_AI_Ops_TAM">GTM_AI_Ops_TAM</option>
+            <option value="Engagement_Manager">Engagement_Manager</option>
+          </select>
+          <select id="filter-source" class="ctrl-select" aria-label="Filtrar por fonte">
+            <option value="all">Fonte: Todas</option>
+            <option value="Ashby">Ashby</option>
+            <option value="Greenhouse">Greenhouse</option>
+            <option value="Lever">Lever</option>
+            <option value="GoogleCareers">Google Careers</option>
+            <option value="Workday">Workday</option>
+            <option value="LinkedIn">LinkedIn</option>
+          </select>
+          <label class="check-pill">
+            <input type="checkbox" id="filter-only-new" />
+            <span>Apenas novas</span>
+          </label>
+        </div>
+
+        <div class="surface-table">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="col-score">SCORE</th>
+                <th>EMPRESA &amp; CARGO <span class="th-hint">(clique p/ dossiê)</span></th>
+                <th>LOCALIZAÇÃO</th>
+                <th>TRILHA CV</th>
+                <th>FONTE</th>
+                <th class="col-actions">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody id="radar-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PIPELINE CRM -->
+      <section class="view" id="view-pipeline">
+        <div class="filter-bar">
+          <div class="seg-control" id="pipe-view-mode">
+            <button type="button" class="seg-btn active" data-mode="kanban">Kanban</button>
+            <button type="button" class="seg-btn" data-mode="list">Lista</button>
+          </div>
+          <div class="seg-control" id="status-pills">
+            <button type="button" class="seg-btn active" data-status="all">Todos</button>
+            <button type="button" class="seg-btn" data-status="Backlog">Backlog</button>
+            <button type="button" class="seg-btn" data-status="Aplicado">Aplicado</button>
+            <button type="button" class="seg-btn" data-status="Triagem RH">Triagem</button>
+            <button type="button" class="seg-btn" data-status="Entrevista Técnica / Case">Técnica</button>
+            <button type="button" class="seg-btn" data-status="Offer">Offer</button>
+          </div>
+        </div>
+        <div id="pipeline-container"></div>
+      </section>
+
+      <!-- VIEW 3: JD SNIPER -->
+      <section class="view" id="view-sniper">
+        <div class="sniper-layout">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>JD Sniper — Diagnóstico de Match Instantâneo</h2>
+                <span class="card-sub">Cruza qualquer Job Description contra seu perfil real (skills confirmadas vs. red flags)</span>
+              </div>
+            </div>
+            <form id="form-sniper" class="form">
+              <label class="field">
+                <span>Link da Vaga (URL pública — Ashby, Greenhouse, Lever, Google Careers, etc.)</span>
+                <input type="url" id="s-url" maxlength="600" placeholder="https://jobs.ashbyhq.com/... ou https://www.google.com/about/careers/..." />
+              </label>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Empresa (opcional se mandou link)</span>
+                  <input type="text" id="s-company" maxlength="100" placeholder="Auto-detectado do link" />
+                </label>
+                <label class="field">
+                  <span>Cargo (opcional se mandou link)</span>
+                  <input type="text" id="s-role" maxlength="140" placeholder="Auto-detectado do link" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Ou cole a Job Description manualmente (opcional se mandou link)</span>
+                <textarea id="s-jd" rows="8" placeholder="Opcional se você colou o link acima. Use este campo se a vaga exigir login (ex: LinkedIn fechado)..."></textarea>
+              </label>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-glass" id="btn-sniper-demo">Carregar Exemplo Real</button>
+                <button type="submit" class="btn btn-primary" id="btn-sniper-run">Puxar &amp; Analisar Fit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card sniper-output-card" id="sniper-output">
+            <div class="sniper-placeholder">
+              <div class="sniper-crosshair" aria-hidden="true"></div>
+              <h3>Aguardando Job Description</h3>
+              <p>Cole uma JD à esquerda para receber seu Match %, keywords exatas para injetar, red flags honestos e botão 1-clique para gerar o CV sob medida.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ANALYTICS & REPORTS -->
+      <section class="view" id="view-analytics">
+        <!-- AI Insights + Offer Forecast Simulator -->
+        <div class="analytics-top-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>AI Headhunter Insights — Direcionamento de Hoje</h2>
+                <span class="card-sub">Gerado em tempo real sobre seu Radar + Pipeline</span>
+              </div>
+            </div>
+            <div class="insights-list" id="ai-insights-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Simulador de Previsão de Oferta (Jan–Mar 2027)</h2>
+                <span class="card-sub">Ajuste o ritmo e veja a projeção ao vivo</span>
+              </div>
+            </div>
+            <div class="forecast-controls">
+              <label class="slider-field">
+                <div class="slider-top"><span>Aplicações / semana</span><strong id="sim-apps-val">10</strong></div>
+                <input type="range" id="sim-apps" min="2" max="25" value="10" />
+              </label>
+              <label class="slider-field">
+                <div class="slider-top"><span>% com Referral / Outbound Direto</span><strong id="sim-ref-val">40%</strong></div>
+                <input type="range" id="sim-ref" min="0" max="100" step="10" value="40" />
+              </label>
+            </div>
+            <div class="forecast-metrics">
+              <div class="f-stat">
+                <span>ENTREVISTAS / MÊS</span>
+                <strong id="sim-interviews">—</strong>
+              </div>
+              <div class="f-stat">
+                <span>1ª OFERTA ESTIMADA</span>
+                <strong id="sim-weeks" class="accent-amber">—</strong>
+              </div>
+              <div class="f-stat">
+                <span>CHANCE ATÉ MAR/27</span>
+                <strong id="sim-prob" class="accent-green">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="analytics-top-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Mix Geográfico &amp; Tiers <span class="th-hint">(clique p/ filtrar radar)</span></h2>
+                <span class="card-sub" id="an-avg-score">Score médio: —</span>
+              </div>
+            </div>
+            <div class="donuts-row">
+              <div class="donut-block" id="donut-geo"></div>
+              <div class="donut-block" id="donut-tiers"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Funil de Conversão (CRM)</h2>
+                <span class="card-sub">Objetivo: Oferta Jan–Mar 2027</span>
+              </div>
+            </div>
+            <div class="bar-chart" id="chart-funnel"></div>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>Distribuição por Fonte ATS</h2>
+              <span class="card-sub">87+ boards monitorados</span>
+            </div>
+            <div class="bar-chart" id="chart-sources"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Demanda por Trilha de CV</h2>
+              <span class="card-sub">Onde o mercado mais te puxa</span>
+            </div>
+            <div class="bar-chart" id="chart-tracks"></div>
+          </div>
+        </div>
+
+        <div class="card reports-card">
+          <div class="card-head">
+            <div>
+              <h2>Relatórios Diários Arquivados</h2>
+              <span class="card-sub">Snapshots em /radar_diario/</span>
+            </div>
+            <select id="report-selector" class="ctrl-select" aria-label="Selecionar relatório"></select>
+          </div>
+          <pre class="report-viewer" id="report-viewer">Carregando relatório...</pre>
+        </div>
+      </section>
+
+      <!-- VIEW 5: ARSENAL DE CVs -->
+      <section class="view" id="view-resumes">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>CVs Base — 2 Páginas ATS Verificadas</h2>
+              <span class="card-sub">Disparo direto para vagas com 70–80% de aderência</span>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-tailor-from-tab">Gerar CV Sob Medida</button>
+          </div>
+          <div class="resume-list" id="base-resumes-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>CVs Sob Medida (Express Tailoring)</h2>
+              <span class="card-sub">Gerados via motor HTML → Chrome Headless PDF</span>
+            </div>
+          </div>
+          <div class="resume-list" id="tailored-resumes-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: OUTBOUND SCRIPTS -->
+      <section class="view" id="view-outbound">
+        <div class="outbound-grid" id="outbound-grid"></div>
+      </section>
+
+      <!-- VIEW 7: TRILINGUAL INTERVIEW SIMULATOR -->
+      <section class="view" id="view-interview">
+        <div class="interview-layout">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Configuração da Simulação</h2>
+                <span class="card-sub">Gemini 3.8 Flash + Neural TTS 3.8 • Multimodal Áudio</span>
+              </div>
+            </div>
+            <div class="form">
+              <label class="field">
+                <span>Puxar Vaga do Radar / Pipeline</span>
+                <select id="iv-job-picker"></select>
+              </label>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Empresa</span>
+                  <input type="text" id="iv-company" placeholder="Ex: OpenAI, Google, Braze" />
+                </label>
+                <label class="field">
+                  <span>Trilha CV</span>
+                  <select id="iv-cv">
+                    <option value="AI_Strategist_SE">AI_Strategist_SE</option>
+                    <option value="GTM_AI_Ops_TAM">GTM_AI_Ops_TAM</option>
+                    <option value="Engagement_Manager">Engagement_Manager</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Cargo Alvo</span>
+                <input type="text" id="iv-role" placeholder="Ex: Senior AI Solutions Engineer" />
+              </label>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Idioma da Entrevista</span>
+                  <select id="iv-lang">
+                    <option value="en-US">English (US)</option>
+                    <option value="pt-BR">Português (BR)</option>
+                    <option value="es-ES">Español (ES/LATAM)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Entrevistador</span>
+                  <select id="iv-mode">
+                    <option value="hm">Hiring Manager / Pre-Sales</option>
+                    <option value="recruiter">Recruiter Screening (RH)</option>
+                    <option value="bar_raiser">Bar Raiser / Objeções STAR</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Voz Neural (Gemini 3.8 TTS)</span>
+                  <select id="iv-voice">
+                    <option value="Fenrir">Fenrir (Masculina • Executiva)</option>
+                    <option value="Kore">Kore (Feminina • Clara)</option>
+                    <option value="Aoede">Aoede (Feminina • Calorosa)</option>
+                    <option value="Charon">Charon (Masculina • Grave)</option>
+                    <option value="Puck">Puck (Dinâmica • Startup)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Áudio Neural</span>
+                  <label class="check-pill">
+                    <input type="checkbox" id="iv-tts" checked />
+                    <span>Voz humana ativa</span>
+                  </label>
+                </label>
+              </div>
+              <div class="drawer-actions">
+                <button type="button" class="btn btn-primary" id="btn-iv-start">Iniciar Entrevista</button>
+                <button type="button" class="btn btn-glass" id="btn-iv-scorecard" disabled>Scorecard Final</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card interview-arena">
+            <div class="card-head">
+              <div>
+                <h2 id="iv-arena-title">Arena de Diálogo</h2>
+                <span class="card-sub" id="iv-arena-sub">Selecione a vaga, o idioma e clique em Iniciar Entrevista</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-glass btn-xs" id="btn-iv-export" disabled>Exportar .md</button>
+                <button type="button" class="btn btn-glass btn-xs" id="btn-iv-stop-tts">Silenciar Voz</button>
+              </div>
+            </div>
+            <div class="chat-feed" id="iv-chat-feed">
+              <div class="empty">Nenhuma sessão ativa. Clique em "Iniciar Entrevista" à esquerda para começar.</div>
+            </div>
+            <form id="form-iv-reply" class="chat-composer">
+              <button type="button" class="btn btn-glass mic-btn" id="btn-iv-mic" title="Gravar resposta em áudio multimodal" disabled>
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                <span id="iv-mic-label">Gravar Voz</span>
+              </button>
+              <input type="text" id="iv-input" placeholder="Digite ou fale sua resposta..." autocomplete="off" disabled />
+              <button type="submit" class="btn btn-primary" id="btn-iv-send" disabled>Enviar</button>
+            </form>
+          </div>
+        </div>
+      </section>
+      <!-- VIEW 8: REFERRALS & NETWORKING CRM -->
+      <section class="view" id="view-referrals">
+        <div class="filter-bar">
+          <div class="seg-control" id="contact-type-pills">
+            <button type="button" class="seg-btn active" data-ctype="all">Todos</button>
+            <button type="button" class="seg-btn" data-ctype="go/refer">go/refer</button>
+            <button type="button" class="seg-btn" data-ctype="Hiring Manager">Hiring Manager</button>
+            <button type="button" class="seg-btn" data-ctype="Recruiter">Recruiter</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-new-contact">+ Novo Contato</button>
+        </div>
+        <div class="outbound-grid" id="contacts-grid"></div>
+      </section>
+
+      <!-- VIEW 9: PRE-CALL DOSSIER & OFFER CALCULATOR -->
+      <section class="view" id="view-executive">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Company Pre-Call Dossier (AI Briefing)</h2>
+              <span class="card-sub">Estratégia de IA, dores do HM, 3 perguntas matadoras e objeções em 3 segundos</span>
+            </div>
+          </div>
+          <form id="form-briefing" class="filter-bar">
+            <input type="text" id="br-company" class="ctrl-select" placeholder="Empresa (ex: OpenAI, Braze, Salesforce)" required />
+            <input type="text" id="br-role" class="ctrl-select" placeholder="Cargo (ex: Deployment Strategist)" />
+            <button type="submit" class="btn btn-primary" id="btn-br-run">Gerar Dossiê Pré-Call</button>
+          </form>
+          <div id="briefing-output" class="mt-16">
+            <div class="empty">Informe uma empresa acima para gerar seu briefing executivo de pré-entrevista.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Calculadora de Oferta — CLT Brasil vs. Remote USD (PJ)</h2>
+              <span class="card-sub">Comparação real de líquido mensal e Total Comp anual (13º + férias + FGTS + bônus/RSU)</span>
+            </div>
+            <button type="button" class="btn btn-glass btn-xs" id="btn-copy-counter">Copiar Roteiro de Contraproposta</button>
+          </div>
+
+          <div class="analytics-grid">
+            <div class="offer-box">
+              <div class="drawer-section-title">OFERTA A — CLT BRASIL (R$)</div>
+              <div class="form-grid-2">
+                <label class="field"><span>Salário Base Mensal (R$)</span><input type="number" id="clt-base" value="18000" step="500" /></label>
+                <label class="field"><span>Bônus / OTE Anual (%)</span><input type="number" id="clt-bonus" value="15" step="5" /></label>
+                <label class="field"><span>Benefícios / mês (VR/Plano)</span><input type="number" id="clt-ben" value="2200" step="100" /></label>
+                <label class="field"><span>RSU / Equity Anual (R$)</span><input type="number" id="clt-rsu" value="15000" step="1000" /></label>
+              </div>
+              <div class="offer-summary mt-16">
+                <div><span>LÍQUIDO MENSAL EST.</span><strong id="out-clt-net" class="accent-blue">—</strong></div>
+                <div><span>TOTAL COMP ANUAL</span><strong id="out-clt-tc">—</strong></div>
+              </div>
+            </div>
+
+            <div class="offer-box">
+              <div class="drawer-section-title">OFERTA B — REMOTE USD / PJ (US$)</div>
+              <div class="form-grid-2">
+                <label class="field"><span>Mensal em USD (US$)</span><input type="number" id="pj-usd" value="5000" step="250" /></label>
+                <label class="field"><span>Câmbio (R$ / US$)</span><input type="number" id="pj-fx" value="5.75" step="0.05" /></label>
+                <label class="field"><span>Imposto PJ + Contador (%)</span><input type="number" id="pj-tax" value="8" step="1" /></label>
+                <label class="field"><span>Equity / Bônus Anual (US$)</span><input type="number" id="pj-bonus" value="0" step="1000" /></label>
+              </div>
+              <div class="offer-summary mt-16">
+                <div><span>LÍQUIDO MENSAL REAL</span><strong id="out-pj-net" class="accent-green">—</strong></div>
+                <div><span>TOTAL COMP ANUAL</span><strong id="out-pj-tc">—</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="offer-verdict mt-16" id="offer-verdict">—</div>
+        </div>
+      </section>
+      <!-- VIEW 10: PROFILE STUDIO (LINKEDIN & MULTI-PLATFORM REVIEWER/BUILDER) -->
+      <section class="view" id="view-profile">
+        <div class="sniper-layout">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Profile Studio — Auditoria &amp; Builder Multi-Plataforma</h2>
+                <span class="card-sub">Avalia LinkedIn, Glassdoor, Wellfound, ATS Bio e GitHub em 6 KPIs (0–100)</span>
+              </div>
+            </div>
+            <form id="form-profile" class="form">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Plataforma Alvo</span>
+                  <select id="pf-platform">
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Glassdoor">Glassdoor</option>
+                    <option value="Wellfound">Wellfound (Startups USD)</option>
+                    <option value="ATS Bio (Greenhouse/Ashby/Workday)">ATS Bio (Greenhouse/Ashby/Workday)</option>
+                    <option value="GitHub / Portfolio">GitHub / Portfolio</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Cargo Alvo</span>
+                  <input type="text" id="pf-role" value="Enterprise AI Solutions Engineer / Engagement Manager" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Texto do Perfil (Headline, About, Experiências)</span>
+                <textarea id="pf-text" rows="11" placeholder="Clique em 'Carregar Meu LinkedIn Atual' ou cole o texto de qualquer perfil..."></textarea>
+              </label>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-glass" id="btn-pf-load">Carregar Meu LinkedIn Atual</button>
+                <button type="submit" class="btn btn-primary" id="btn-pf-run">Auditar &amp; Otimizar (0–100)</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card" id="profile-output">
+            <div class="sniper-placeholder">
+              <div class="sniper-crosshair" aria-hidden="true"></div>
+              <h3>Auditoria Executiva de Perfil</h3>
+              <p>Carregue seu LinkedIn atual ou selecione Glassdoor / Wellfound para receber Score 0–100, 6 KPIs detalhados, melhorias e uma versão otimizada pronta pra copiar.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 11: LANGUAGE LAB (TRILINGUAL FLUENCY 0-100) -->
+      <section class="view" id="view-languages">
+        <div class="sniper-layout">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Language Lab — Teste Multimodal de Fluência (0–100)</h2>
+                <span class="card-sub">Avaliação real de voz (áudio bruto) ou texto com nota 0–100 + CEFR (B1–C2)</span>
+              </div>
+            </div>
+            <div class="form">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>Idioma para Avaliar</span>
+                  <select id="lg-lang">
+                    <option value="en-US">English (US / Global)</option>
+                    <option value="es-ES">Español (LATAM / ES)</option>
+                    <option value="pt-BR">Português (Executivo BR)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Desafio Falado (60–90s)</span>
+                  <button type="button" class="btn btn-glass" id="btn-lg-prompt">Sortear Cenário Executivo</button>
+                </label>
+              </div>
+              <div class="script-body" id="lg-topic">Pitch your 9+ years in the Google ecosystem and explain how you bridge C-level strategy with hands-on AI deployment in 60 seconds.</div>
+              <div class="drawer-actions">
+                <button type="button" class="btn btn-primary mic-btn" id="btn-lg-mic">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                  <span id="lg-mic-label">Gravar Teste de Voz</span>
+                </button>
+                <button type="button" class="btn btn-glass" id="btn-lg-eval-text">Avaliar Texto Abaixo</button>
+              </div>
+              <label class="field">
+                <span>Ou escreva sua resposta (opcional se gravou voz)</span>
+                <textarea id="lg-text" rows="5" placeholder="Opcional se você usar o botão 'Gravar Teste de Voz' acima..."></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="card" id="language-output">
+            <div class="sniper-placeholder">
+              <div class="sniper-crosshair" aria-hidden="true"></div>
+              <h3>Laudo de Fluência 0–100 + CEFR</h3>
+              <p>Escolha Inglês, Espanhol ou Português, grave 60 segundos falando sobre o cenário e receba seu Score 0–100, nível CEFR, 5 KPIs de fala e 3 upgrades cirúrgicos.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- VIEW 12: CAREER ADVISOR (CONSULTOR DE CARREIRA EXECUTIVO) -->
+      <section class="view" id="view-advisor">
+        <div class="interview-layout">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Consultor de Carreira IA</h2>
+                <span class="card-sub">Conectado ao seu LinkedIn, Certificações, Radar e Pipeline</span>
+              </div>
+            </div>
+            <div class="insights-list">
+              <button type="button" class="btn btn-glass btn-full" data-adv-prompt="Olhando meu perfil real, quais 3 tipos de vagas/trilhas fazem MAIS sentido pra mim hoje e quais devo evitar?">Trilhas de maior ROI pro meu perfil</button>
+              <button type="button" class="btn btn-glass btn-full" data-adv-prompt="Vale a pena eu fazer uma pós-graduação/MBA agora ou focar em certificações curtas (Google Cloud Digital Leader, Agentforce)? Me dê a real sem puxar saco.">Vale fazer Pós ou Certificações curtas?</button>
+              <button type="button" class="btn btn-glass btn-full" data-adv-prompt="Monte um plano prático de 30 e 90 dias (estudos + posicionamento + aplicações) para eu sair do piso de R$ 15k e mirar R$ 22k–30k+.">Plano 30/90 dias p/ R$ 22k–30k+</button>
+              <button type="button" class="btn btn-glass btn-full" data-adv-prompt="Analise meu Pipeline CRM atual e me diga exatamente qual deve ser a ordem de ataque desta semana.">Priorizar meu Pipeline desta semana</button>
+            </div>
+          </div>
+
+          <div class="card interview-arena">
+            <div class="card-head">
+              <div>
+                <h2>Sessão Estratégica — Partner Consultor</h2>
+                <span class="card-sub">Troque ideia sobre pivôs de carreira, cursos, pós-graduação, salários e posicionamento</span>
+              </div>
+              <button type="button" class="btn btn-glass btn-xs" id="btn-adv-clear">Limpar Chat</button>
+            </div>
+            <div class="chat-feed" id="adv-chat-feed">
+              <div class="empty">Clique em um atalho à esquerda ou mande qualquer dúvida de carreira abaixo.</div>
+            </div>
+            <form id="form-adv" class="chat-composer">
+              <input type="text" id="adv-input" placeholder="Ex: Tô vendo vagas de Product Manager em IA — faz sentido pro meu perfil ou melhor focar em SE?" autocomplete="off" />
+              <button type="submit" class="btn btn-primary" id="btn-adv-send">Enviar</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SLIDE-OVER JOB INSPECTOR DRAWER -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+  <aside class="drawer hidden" id="job-drawer" aria-label="Dossiê da Vaga">
+    <div class="drawer-head">
+      <div>
+        <span class="modal-kicker" id="drawer-kicker">JOB DOSSIER</span>
+        <h2 id="drawer-company">—</h2>
+      </div>
+      <button type="button" class="icon-btn" id="close-drawer" aria-label="Fechar">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- COMMAND PALETTE (Cmd+K) -->
+  <div class="cmd-backdrop hidden" id="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-box">
+      <div class="cmd-input-row">
+        <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmd-input" placeholder="Buscar vaga, empresa ou comando (ex: OpenAI, Tailor, Sniper, Rodar)..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmd-results"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING SCORE BREAKDOWN POPOVER -->
+  <div class="score-popover hidden" id="score-popover" role="tooltip"></div>
+
+  <!-- MODAL: EXPRESS CV TAILORING -->
+  <div class="modal-backdrop hidden" id="modal-tailor" role="dialog" aria-modal="true" aria-labelledby="modal-tailor-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">EXPRESS ATS ENGINE</span>
+          <h3 id="modal-tailor-title">Gerar CV Sob Medida</h3>
+        </div>
+        <button type="button" class="icon-btn" id="close-tailor" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-tailor" class="form">
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Empresa *</span>
+            <input type="text" id="t-company" required maxlength="100" placeholder="Ex: Braze, Google, Salesforce" />
+          </label>
+          <label class="field">
+            <span>Trilha Base *</span>
+            <select id="t-track" required>
+              <option value="ai_se">AI Strategist / SE (ai_se)</option>
+              <option value="tam">GTM &amp; AI Ops / TAM (tam)</option>
+              <option value="em">Engagement Manager / TPM (em)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Cargo Alvo *</span>
+          <input type="text" id="t-role" required maxlength="140" placeholder="Ex: Deployment Strategist" />
+        </label>
+        <label class="field">
+          <span>Headline Customizada (opcional)</span>
+          <input type="text" id="t-headline" maxlength="220" placeholder="Ex: Enterprise AI Deployment &amp; Pre-Sales • 9+ yrs Google Ecosystem" />
+        </label>
+        <label class="field">
+          <span>Keywords Extras da JD (separadas por vírgula)</span>
+          <input type="text" id="t-skills" maxlength="240" placeholder="Ex: Enterprise Search, RBAC, Value Engineering" />
+        </label>
+        <div class="tailor-result hidden" id="tailor-result"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" id="cancel-tailor">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="submit-tailor">Gerar PDF 2 Páginas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PIPELINE -->
+  <div class="modal-backdrop hidden" id="modal-app" role="dialog" aria-modal="true" aria-labelledby="modal-app-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">PIPELINE CRM</span>
+          <h3 id="modal-app-title">Registrar / Editar Candidatura</h3>
+        </div>
+        <button type="button" class="icon-btn" id="close-app" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-app" class="form">
+        <input type="hidden" id="a-id" />
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Empresa *</span>
+            <input type="text" id="a-company" required maxlength="120" />
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="a-status">
+              <option value="Backlog">Backlog</option>
+              <option value="Referral Solicitado">Referral Solicitado</option>
+              <option value="Aplicado">Aplicado</option>
+              <option value="Ping Enviado">Ping Enviado</option>
+              <option value="Triagem RH">Triagem RH</option>
+              <option value="Entrevista Técnica / Case">Entrevista Técnica / Case</option>
+              <option value="Final / HM">Final / HM</option>
+              <option value="Offer">Offer</option>
+              <option value="Encerrado">Encerrado</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Cargo *</span>
+          <input type="text" id="a-title" required maxlength="180" />
+        </label>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>URL da Vaga</span>
+            <input type="url" id="a-url" maxlength="600" placeholder="https://..." />
+          </label>
+          <label class="field">
+            <span>Local / Modelo</span>
+            <input type="text" id="a-location" maxlength="120" placeholder="São Paulo (Hybrid) / Remote LATAM" />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Âncora Salarial Informada</span>
+            <input type="text" id="a-salary" maxlength="80" placeholder="R$ 18.500 / US$ 5.000/mês" />
+          </label>
+          <label class="field">
+            <span>Trilha CV Enviado</span>
+            <select id="a-cv">
+              <option value="AI_Strategist_SE">AI_Strategist_SE</option>
+              <option value="GTM_AI_Ops_TAM">GTM_AI_Ops_TAM</option>
+              <option value="Engagement_Manager">Engagement_Manager</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Contato / Referral</span>
+            <input type="text" id="a-contact" maxlength="140" placeholder="go/refer ou Recruiter" />
+          </label>
+          <label class="field">
+            <span>Próximo Follow-up</span>
+            <input type="date" id="a-followup" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Notas</span>
+          <textarea id="a-notes" rows="3" maxlength="500"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" id="cancel-app">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT CONTACT -->
+  <div class="modal-backdrop hidden" id="modal-contact" role="dialog" aria-modal="true" aria-labelledby="modal-contact-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">REFERRALS &amp; NETWORKING CRM</span>
+          <h3 id="modal-contact-title">Adicionar / Editar Contato</h3>
+        </div>
+        <button type="button" class="icon-btn" id="close-contact" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-contact" class="form">
+        <input type="hidden" id="c-id" />
+        <div class="form-grid-2">
+          <label class="field"><span>Nome *</span><input type="text" id="c-name" required maxlength="120" /></label>
+          <label class="field"><span>Empresa *</span><input type="text" id="c-company" required maxlength="100" /></label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Tipo</span>
+            <select id="c-type">
+              <option value="go/refer">go/refer</option>
+              <option value="Hiring Manager">Hiring Manager</option>
+              <option value="Recruiter">Recruiter</option>
+              <option value="Executive / VP">Executive / VP</option>
+              <option value="Peer / Mentor">Peer / Mentor</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="c-status">
+              <option value="Mapear">Mapear</option>
+              <option value="Convite Enviado">Convite Enviado</option>
+              <option value="Conversando">Conversando</option>
+              <option value="Referral Feito">Referral Feito</option>
+              <option value="Aguardando">Aguardando</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field"><span>Cargo / Relação</span><input type="text" id="c-role" maxlength="140" /></label>
+          <label class="field"><span>LinkedIn URL</span><input type="url" id="c-url" maxlength="600" placeholder="https://linkedin.com/in/..." /></label>
+        </div>
+        <label class="field"><span>Próximo Follow-up</span><input type="date" id="c-followup" /></label>
+        <label class="field"><span>Notas</span><textarea id="c-notes" rows="3" maxlength="400"></textarea></label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" id="cancel-contact">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Contato</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ONBOARDING SPLASH SCREEN (FIRST-RUN SETUP WIZARD) -->
+  <div class="splash-backdrop hidden" id="splash-backdrop" role="dialog" aria-modal="true" aria-labelledby="splash-title">
+    <div class="splash-card">
+      <div class="splash-head">
+        <div class="g-mark" aria-hidden="true">
+          <span class="gb"></span><span class="gr"></span><span class="gy"></span><span class="gg"></span>
+        </div>
+        <div>
+          <span class="modal-kicker">ONBOARDING • PERSONALIZE SEU HEADHUNTER OS</span>
+          <h2 id="splash-title">Configure seu perfil em 60 segundos</h2>
+        </div>
+        <button type="button" class="icon-btn" id="close-splash" aria-label="Fechar">✕</button>
+      </div>
+      <p class="card-sub" style="margin-bottom: 14px;">Seus dados ficam salvos 100% localmente em <code>config/profile.json</code> e <code>dashboard/.env</code> (permissão 600). Nada sai da sua máquina.</p>
+
+      <form id="form-setup" class="form">
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Seu Nome Completo *</span>
+            <input type="text" id="su-name" required maxlength="100" placeholder="Ex: Maria Souza" />
+          </label>
+          <label class="field">
+            <span>Localização &amp; Fuso</span>
+            <input type="text" id="su-location" maxlength="100" placeholder="Ex: São Paulo, Brazil (UTC-3)" />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Headline / Posicionamento</span>
+            <input type="text" id="su-headline" maxlength="180" placeholder="Ex: Senior Product Manager • AI &amp; B2B SaaS" />
+          </label>
+          <label class="field">
+            <span>URL do seu LinkedIn</span>
+            <input type="url" id="su-linkedin" maxlength="300" placeholder="https://www.linkedin.com/in/seu-perfil/" />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Cargos que você busca (separados por vírgula)</span>
+            <input type="text" id="su-roles" placeholder="Ex: Product Manager, Solutions Engineer, TAM" />
+          </label>
+          <label class="field">
+            <span>Skills Fortes (separadas por vírgula)</span>
+            <input type="text" id="su-skills" placeholder="Ex: GCP, SQL, Salesforce, Product Strategy, AI" />
+          </label>
+        </div>
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Red Flags / O que evitar (opcional)</span>
+            <input type="text" id="su-flags" placeholder="Ex: Kubernetes profundo, C++ backend, Junior" />
+          </label>
+          <label class="field">
+            <span>Meta Salarial (CLT e/ou Remote USD)</span>
+            <input type="text" id="su-salary" placeholder="Ex: R$ 15k–25k CLT | US$ 4k–6k/mês" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Resumo do seu LinkedIn / Principais Conquistas (alimenta Interview Sim, JD Sniper e Advisor)</span>
+          <textarea id="su-summary" rows="4" placeholder="Cole seu 'Sobre' do LinkedIn ou 3 bullets de impacto com métricas..."></textarea>
+        </label>
+        <label class="field">
+          <span>Gemini API Key (opcional — gratuita em aistudio.google.com/apikey, salva só no .env local)</span>
+          <input type="password" id="su-key" maxlength="200" placeholder="AIzaSy... (deixe em branco para manter a atual)" autocomplete="off" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" id="btn-splash-skip">Explorar antes</button>
+          <button type="submit" class="btn btn-primary" id="btn-splash-save">Ativar Meu Headhunter OS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
