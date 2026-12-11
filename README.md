@@ -1,12 +1,12 @@
-# HEADHUNTER OS — Executive Career Intelligence Platform
+# HEADHUNTER OS - Executive Career Intelligence Platform
 
-Plataforma **100% local, privada e multimodal** de inteligência de carreira: varredura paralela em **87+ ATS globais** (Ashby, Greenhouse, Lever, Google Careers, Workday, LinkedIn), **JD Sniper por URL**, **CRM Kanban + Referrals CRM**, **Express CV Tailoring em PDF (2 páginas)**, **Profile Studio (0–100)**, **Language Lab (EN/ES/PT)**, **Pre-Call Dossier + Calculadora CLT vs. USD PJ**, **Career Advisor IA** e **Simulador de Entrevistas Multimodal com Voz Neural Gemini 3.8 TTS**.
+Plataforma **100% local, privada e multimodal** de inteligência de carreira: varredura paralela em **87+ ATS globais** (Ashby, Greenhouse, Lever, Google Careers, Workday, LinkedIn), **JD Sniper por URL**, **CRM Kanban + Referrals CRM**, **Express CV Tailoring em PDF (2 páginas)**, **Profile Studio (0-100)**, **Language Lab (EN/ES/PT)**, **Pre-Call Dossier + Calculadora CLT vs. USD PJ**, **Career Advisor IA** e **Simulador de Entrevistas Multimodal com Voz Neural Gemini 3.8 TTS**.
 
 Zero dependências externas (apenas Python 3 stdlib + `curl` + Google Chrome).
 
 ---
 
-## Setup Automático via Antigravity (Recomendado — 3 minutos)
+## Setup Automático via Antigravity (Recomendado - 3 minutos)
 
 Se você usa o **Antigravity**, não precisa configurar nada na mão. Basta abrir esta pasta no Antigravity e colar o prompt abaixo:
 
@@ -37,7 +37,7 @@ O Antigravity vai te entrevistar, customizar o sistema inteiro para o **seu perf
 
 | Módulo | O que faz |
 | :--- | :--- |
-| **1. Radar Live** | Varre 87+ ATS em ~9s com Score Ring explicável (`0–99`), Job Dossier lateral e `⌘K` Command Palette. |
+| **1. Radar Live** | Varre 87+ ATS em ~9s com Score Ring explicável (`0-99`), Job Dossier lateral e `⌘K` Command Palette. |
 | **2. Pipeline CRM** | Kanban + Lista com âncora salarial, status e lembrete automático de follow-up `D+5`. |
 | **3. JD Sniper** | Cole a URL pública ou texto de qualquer vaga → Match %, keywords seguras e red flags honestos. |
 | **4. Interview Sim (3x)** | Simulador multimodal em **PT / EN / ES**: ouve sua voz real (32kbps Opus), responde em **Voz Neural Gemini 3.8 TTS**, transcreve sua fala e gera Executive Scorecard + exportação `.md`. |
@@ -46,8 +46,8 @@ O Antigravity vai te entrevistar, customizar o sistema inteiro para o **seu perf
 | **7. Outbound Scripts** | Templates `<300 chars` para Recruiter, Hiring Manager, Referral e Follow-up `D+5`. |
 | **8. Referrals CRM** | Funil dedicado a Pessoas-Chave (indicações internas, HMs, recruiters). |
 | **9. Pre-Call & Offer** | Dossiê pré-entrevista por IA + Calculadora comparativa **CLT Brasil vs. Remote USD PJ**. |
-| **10. Profile Studio** | Auditoria `0–100` em 6 KPIs para LinkedIn, Glassdoor, Wellfound, ATS Bio e GitHub. |
-| **11. Language Lab** | Teste multimodal de fluência (`0–100` + nível CEFR `B1–C2`) em Inglês, Espanhol e Português. |
+| **10. Profile Studio** | Auditoria `0-100` em 6 KPIs para LinkedIn, Glassdoor, Wellfound, ATS Bio e GitHub. |
+| **11. Language Lab** | Teste multimodal de fluência (`0-100` + nível CEFR `B1-C2`) em Inglês, Espanhol e Português. |
 | **12. Career Advisor** | Consultor estratégico conectado ao seu perfil, Radar e Pipeline. |
 
 ---

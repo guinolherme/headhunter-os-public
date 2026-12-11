@@ -1,14 +1,14 @@
-# Agent Onboarding Playbook — Headhunter OS
+# Agent Onboarding Playbook - Headhunter OS
 
 > **Instruções para o Agente (Antigravity / AI Assistant):**
 > Quando o usuário pedir para configurar o **Headhunter OS**, siga exatamente este roteiro de entrevista curta e configure o ambiente dele automaticamente.
 
 ---
 
-## Passo 1 — Entrevista Rápida com o Usuário (faça tudo em 1 ou 2 mensagens curtas)
+## Passo 1 - Entrevista Rápida com o Usuário (faça tudo em 1 ou 2 mensagens curtas)
 
 Pergunte ao usuário:
-1. **Nome, Cidade/País e Preferência de Modelo:** (ex.: *São Paulo — Híbrido/Presencial ou Remoto LATAM/Global?*)
+1. **Nome, Cidade/País e Preferência de Modelo:** (ex.: *São Paulo - Híbrido/Presencial ou Remoto LATAM/Global?*)
 2. **Cargos-Alvo (3 a 6 títulos):** (ex.: *Product Manager, Senior Frontend Engineer, Solutions Engineer, Account Executive...*)
 3. **Resumo do Perfil / LinkedIn:** Peça para ele colar o link do LinkedIn (ou o texto do "Sobre" + últimas 2 experiências) e suas **3 principais conquistas com métricas**.
 4. **Skills Fortes vs. Red Flags:** O que ele domina de verdade vs. o que **não** quer ou **não** domina (para o JD Sniper e o Radar filtrarem com honestidade).
@@ -17,7 +17,7 @@ Pergunte ao usuário:
 
 ---
 
-## Passo 2 — Gerar Arquivos Personalizados
+## Passo 2 - Gerar Arquivos Personalizados
 
 1. Crie `config/profile.json` seguindo exatamente o schema de `config/profile.example.json`, preenchendo:
    - `name`, `brand_tag` (primeiro nome em maiúsculas), `headline`, `location`, `timezone`, `geo_keywords`
@@ -32,7 +32,7 @@ Pergunte ao usuário:
 
 ---
 
-## Passo 3 — Rodar o 1º Radar & Subir o Dashboard
+## Passo 3 - Rodar o 1º Radar & Subir o Dashboard
 
 1. Execute a primeira varredura personalizada:
    ```bash

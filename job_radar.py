@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-Daily Headhunter Job Radar — Headhunter OS
+Daily Headhunter Job Radar - Headhunter OS (White-Label Portable Edition)
 Pulls live vacancies from official public ATS APIs (Ashby, Greenhouse, Lever, Workday CXS,
-Google Careers BR-only, LinkedIn Public 7d, RemoteOK, Himalayas), scores them against your config/profile.json,
-Solutions Engineering, Pre-Sales, Engagement/TPM, Remote LATAM USD & São Paulo),
+Google Careers BR-only, LinkedIn Public 7d, RemoteOK, Himalayas), scores them against config/profile.json,
 tracks new vs. seen jobs, and outputs a daily Markdown report.
 
 Zero third-party dependencies (Python stdlib + curl).
@@ -11,6 +10,7 @@ Zero third-party dependencies (Python stdlib + curl).
 
 import concurrent.futures
 import datetime
+import fcntl
 import html as html_lib
 import json
 import os
@@ -18,26 +18,74 @@ import re
 import subprocess
 import sys
 import urllib.parse
+import uuid
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 RADAR_DIR = BASE_DIR / "radar_diario"
 SEEN_FILE = RADAR_DIR / "seen_jobs.json"
+RADAR_LOCK_FILE = RADAR_DIR / ".radar.lock"
 PROFILE_FILE = BASE_DIR / "config" / "profile.json"
 PROFILE_EXAMPLE = BASE_DIR / "config" / "profile.example.json"
+
+DIRECT_ATS_SOURCES = {"Ashby", "Greenhouse", "Lever", "Workday", "GoogleCareers"}
 
 
 def load_user_profile():
     for p in (PROFILE_FILE, PROFILE_EXAMPLE):
         if p.is_file():
             try:
-                return json.loads(p.read_text(encoding="utf-8"))
+                d = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(d, dict):
+                    return d
             except Exception:
                 pass
     return {}
 
 
 USER_PROFILE = load_user_profile()
+
+
+def strip_ai_dashes(text: str) -> str:
+    return re.sub(r"\s*[\u2014\u2015]\s*", " - ", str(text or "")).replace("\u2013", "-").replace("\u2012", "-")
+
+
+def _atomic_write_text(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.parent / f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:10]}.tmp"
+    try:
+        with tmp_path.open("w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def _md_cell(text: str) -> str:
+    clean = strip_ai_dashes(text)
+    clean = clean.replace("\r", " ").replace("\n", " ").replace("|", "/")
+    clean = clean.replace("[", "(").replace("]", ")")
+    return re.sub(r"\s+", " ", clean).strip()
+
+
+def _md_url(url: str) -> str:
+    u = str(url or "").strip()
+    return u.replace("(", "%28").replace(")", "%29").replace(" ", "%20")
+
+
+def _source_priority(src: str) -> int:
+    if src in DIRECT_ATS_SOURCES:
+        return 2
+    if src == "LinkedIn":
+        return 0
+    return 1
+
 
 ASHBY_BOARDS = [
     ("OpenAI", "openai"),
@@ -137,11 +185,10 @@ LEVER_BOARDS = [
 
 WORKDAY_CHECKS = [
     ("Salesforce", "Deployment Strategist (JR350185)", "https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/job/Brazil---Sao-Paulo/Deployment-Strategist--Strategic-Builder----Brazil_JR350185", "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/Brazil---Sao-Paulo/Deployment-Strategist--Strategic-Builder----Brazil_JR350185", "São Paulo, Brazil (Hybrid)"),
-    ("Zendesk", "AI Services Consultant (R35755)", "https://zendesk.wd1.myworkdayjobs.com/wday/cxs/zendesk/zendesk/job/So-Paulo-Brazil/AI-Services-Consultant_R35755", "https://zendesk.wd1.myworkdayjobs.com/zendesk/job/So-Paulo-Brazil/AI-Services-Consultant_R35755", "São Paulo, Brazil (Hybrid)"),
-    ("Zendesk", "Senior Engagement Manager (R35444)", "https://zendesk.wd1.myworkdayjobs.com/wday/cxs/zendesk/zendesk/job/So-Paulo-Brazil/Senior-Engagement-Manager_R35444", "https://zendesk.wd1.myworkdayjobs.com/zendesk/job/So-Paulo-Brazil/Senior-Engagement-Manager_R35444", "São Paulo, Brazil (Hybrid)"),
+    ("Zendesk", "AI Services Consultant (R35755)", "https://zendesk.wd12.myworkdayjobs.com/wday/cxs/zendesk/zendesk/job/So-Paulo-Brazil/AI-Services-Consultant_R35755", "https://zendesk.wd12.myworkdayjobs.com/zendesk/job/So-Paulo-Brazil/AI-Services-Consultant_R35755", "São Paulo, Brazil (Hybrid)"),
+    ("Zendesk", "Senior Engagement Manager (R35444)", "https://zendesk.wd12.myworkdayjobs.com/wday/cxs/zendesk/zendesk/job/So-Paulo-Brazil/Senior-Engagement-Manager_R35444", "https://zendesk.wd12.myworkdayjobs.com/zendesk/job/So-Paulo-Brazil/Senior-Engagement-Manager_R35444", "São Paulo, Brazil (Hybrid)"),
 ]
 
-# Keywords
 POSITIVE_TITLES = [
     ("deployment strategist", 40, "AI_Strategist_SE"),
     ("ai solutions architect", 40, "AI_Strategist_SE"),
@@ -181,25 +228,32 @@ POSITIVE_TITLES = [
 ]
 
 NEGATIVE_TITLES = [
-    "intern", "internship", "estágio", "estagiário", "apprentice", "junior", "jr.", "jr ",
+    "intern", "internship", "estágio", "estagio", "estagiário", "estagiario",
+    "apprentice", "junior", "jr.", "jr",
     "sdr", "bdr", "sales development", "business development rep",
     "recruiter", "talent", "payroll", "accountant", "accounting",
     "legal counsel", "attorney", "paralegal", "facilities", "office manager",
     "freelance", "transcription", "dubbing", "linguist", "translator",
-    "ios ", "android ", "frontend", "front-end", "mobile engineer",
+    "ios", "android", "frontend", "front-end", "mobile engineer",
     "security engineer", "security architect", "infosec", "devsecops",
     "site reliability", "sre", "kernel", "firmware", "embedded",
     "hardware", "qa engineer", "test engineer", "data entry",
     "customer support", "support specialist", "help desk",
-    "director of engineering", "vp of engineering", "chief ",
+    "director of engineering", "vp of engineering", "chief",
     "people with disabilities", "women in tech", "software engineer",
     "software engineering manager", "tech lead, software", "data scientist",
 ]
 
-LATAM_BR_LOC = [
-    "brazil", "brasil", "sao paulo", "são paulo", "latam", "latin america",
-    "south america", "americas", "anywhere", "worldwide", "global",
+NEGATIVE_TITLE_PATTERNS = [
+    re.compile(r"(?<!\w)" + re.escape(term.strip()) + r"(?!\w)", re.I)
+    for term in NEGATIVE_TITLES
 ]
+
+AI_BONUS_RE = re.compile(
+    r"\b(ai|llm|genai|generative\s+ai|agentic|ml|machine\s+learning|gemini|openai|anthropic)\b",
+    re.I,
+)
+SENIOR_BONUS_RE = re.compile(r"\b(enterprise|strategic|senior|sr\.?|lead)\b", re.I)
 
 US_ONLY_MARKERS = [
     "united states", "us only", "usa only", "u.s.", "san francisco", "new york",
@@ -213,16 +267,43 @@ US_ONLY_MARKERS = [
     "argentina", "colombia", "chile", "santiago", "peru", "costa rica",
 ]
 
-# Countries in US_ONLY_MARKERS that are actually LATAM hubs — keep only if remote LATAM/Brazil
+US_ONLY_PATTERNS = [
+    re.compile(r"(?<!\w)" + re.escape(m) + r"(?!\w)", re.I)
+    for m in US_ONLY_MARKERS
+]
+
 OTHER_LATAM_ONSITE = ["mexico", "argentina", "colombia", "chile", "peru", "costa rica", "uruguay"]
+OTHER_LATAM_PATTERNS = [
+    re.compile(r"\b" + re.escape(c) + r"\b", re.I)
+    for c in OTHER_LATAM_ONSITE
+]
+
+_NOT_REMOTE_RE = re.compile(r"\b(not\s+remote|non[-\s]?remote|no\s+remote|on[-\s]?site\s+only|onsite\s+only|in[-\s]?office\s+only)\b", re.I)
+_REMOTE_WORD_RE = re.compile(r"\b(remote|remoto)\b", re.I)
+_LATAM_RE = re.compile(r"\b(latam|latin\s+america|south\s+america|americas)\b", re.I)
+_WORLDWIDE_RE = re.compile(r"\b(anywhere|worldwide)\b", re.I)
+_GLOBAL_RE = re.compile(r"\bglobal\b", re.I)
 
 
-def curl_get(url: str, timeout: int = 10):
+def curl_get(url: str, timeout: int = 10, max_bytes: int = 52428800):
     try:
         out = subprocess.check_output(
-            ["curl", "-sS", "-L", "--max-time", str(timeout), "-H", "User-Agent: Mozilla/5.0", url],
+            [
+                "curl",
+                "-fsSL",
+                "--proto", "=https",
+                "--proto-redir", "=https",
+                "--max-redirs", "5",
+                "--connect-timeout", "5",
+                "--max-time", str(timeout),
+                "--max-filesize", str(int(max_bytes)),
+                "-H", "User-Agent: Mozilla/5.0",
+                url,
+            ],
             stderr=subprocess.DEVNULL,
-            text=True,
+            timeout=timeout + 5,
+            encoding="utf-8",
+            errors="replace",
         )
         return out
     except Exception:
@@ -230,21 +311,32 @@ def curl_get(url: str, timeout: int = 10):
 
 
 def classify_location(loc_str: str, is_remote_flag: bool = False):
-    low = (loc_str or "").strip().lower()
-    has_br = any(k in low for k in ["brazil", "brasil", "sao paulo", "são paulo"])
-    has_latam = any(k in low for k in ["latam", "latin america", "south america", "americas"])
-    has_global = any(k in low for k in ["anywhere", "worldwide", "global"])
-    has_remote = is_remote_flag or ("remote" in low) or ("remoto" in low) or has_global
+    low = strip_ai_dashes(loc_str or "").strip().lower()
+    not_remote = bool(_NOT_REMOTE_RE.search(low))
+    custom_geo = [str(g).strip().lower() for g in (USER_PROFILE.get("geo_keywords") or []) if str(g).strip()]
+    br_keys = ["brazil", "brasil", "sao paulo", "são paulo"]
+    if custom_geo:
+        br_keys = list(dict.fromkeys(br_keys + [g for g in custom_geo if g not in ("latam", "latin america", "south america", "americas", "anywhere", "worldwide", "global")]))
+    has_br = any(k in low for k in br_keys)
+    has_latam = bool(_LATAM_RE.search(low))
+    has_worldwide = bool(_WORLDWIDE_RE.search(low))
+    has_global_word = bool(_GLOBAL_RE.search(low))
+    has_us_or_foreign = any(p.search(low) for p in US_ONLY_PATTERNS)
 
-    # Reject explicit non-Brazil/non-LATAM locations unless Brazil/LATAM/Global is also listed
+    explicit_remote_word = bool(_REMOTE_WORD_RE.search(low)) and not not_remote
+    has_remote = (not not_remote) and (bool(is_remote_flag) or explicit_remote_word or has_worldwide)
+
+    if has_us_or_foreign and not (has_br or has_latam or has_worldwide):
+        return (None, False, 0)
+
+    has_global = has_worldwide or (has_global_word and has_remote and not has_us_or_foreign)
+
     if not (has_br or has_latam or has_global):
-        # Allow ONLY pure generic "Remote" (no country/state qualifiers at all)
-        if low in ("remote", "remoto", "remote - anywhere", "fully remote"):
+        if not not_remote and low in ("remote", "remoto", "remote - anywhere", "fully remote"):
             return ("Remote (Check Geo)", True, 14)
         return (None, False, 0)
 
-    # Reject Mexico/Argentina/Colombia-only roles unless Brazil or LATAM-wide is mentioned
-    if any(c in low for c in OTHER_LATAM_ONSITE) and not (has_br or "latam" in low or "latin america" in low):
+    if any(p.search(low) for p in OTHER_LATAM_PATTERNS) and not (has_br or "latam" in low or "latin america" in low):
         return (None, False, 0)
 
     if has_br and has_remote:
@@ -261,18 +353,35 @@ def classify_location(loc_str: str, is_remote_flag: bool = False):
 
 
 def score_job(company: str, title: str, loc: str, url: str, source: str, is_remote: bool = False, published: str = "", salary: str = ""):
-    t_low = (title or "").lower()
-    neg_list = [x.lower() for x in (USER_PROFILE.get("negative_roles") or NEGATIVE_TITLES)]
-    if any(neg in t_low for neg in neg_list):
+    company_clean = strip_ai_dashes(str(company or "")).strip()
+    title_clean = strip_ai_dashes(str(title or "")).strip()
+    loc_clean = strip_ai_dashes(str(loc or "")).strip()
+    url_clean = str(url or "").strip()
+    source_clean = str(source or "").strip()
+    pub_clean = str(published or "").strip()
+    sal_clean = strip_ai_dashes(str(salary or "")).strip()
+
+    if not company_clean or not title_clean or not url_clean:
         return None
 
-    loc_label, remote_ok, loc_pts = classify_location(loc, is_remote)
+    t_low = title_clean.lower()
+    raw_negs = USER_PROFILE.get("negative_roles")
+    if isinstance(raw_negs, list) and raw_negs:
+        neg_patterns = [
+            re.compile(r"(?<!\w)" + re.escape(str(x).strip().lower()) + r"(?!\w)", re.I)
+            for x in raw_negs if str(x).strip()
+        ]
+    else:
+        neg_patterns = NEGATIVE_TITLE_PATTERNS
+    if any(rx.search(t_low) for rx in neg_patterns):
+        return None
+
+    loc_label, remote_ok, loc_pts = classify_location(loc_clean, bool(is_remote))
     if not loc_label:
         return None
 
-    # Build dynamic positive titles from user's profile target_roles + default catalog
-    custom_roles = [r.strip().lower() for r in (USER_PROFILE.get("target_roles") or []) if r.strip()]
-    dynamic_positives = [(r, 40, "Track_Primary") for r in custom_roles] + POSITIVE_TITLES
+    custom_roles = [str(r).strip().lower() for r in (USER_PROFILE.get("target_roles") or []) if str(r).strip()]
+    dynamic_positives = [(r, 40, "AI_Strategist_SE") for r in custom_roles] + POSITIVE_TITLES
 
     best_pts = 0
     best_kw = ""
@@ -293,18 +402,16 @@ def score_job(company: str, title: str, loc: str, url: str, source: str, is_remo
     ]
     score = best_pts + loc_pts
 
-    # AI / Enterprise / Senior bonuses
-    if any(k in t_low for k in ["ai", "agent", "llm", "genai", "generative", "cloud"]):
+    if AI_BONUS_RE.search(t_low):
         score += 12
-        breakdown.append({"label": "Foco em AI / Agentic / Cloud", "pts": 12})
-    if any(k in t_low for k in ["enterprise", "strategic", "senior", "sr.", "lead"]):
+        breakdown.append({"label": "Foco em AI / LLM / Agentic", "pts": 12})
+    if SENIOR_BONUS_RE.search(t_low):
         score += 8
         breakdown.append({"label": "Senioridade / Enterprise", "pts": 8})
-    if any(k in company.lower() for k in ["openai", "anthropic", "elevenlabs", "glean", "datadog", "salesforce", "zendesk", "avra", "harvey", "deel", "stripe", "databricks", "cloudflare", "palantir", "confluent", "grafana", "elastic", "samsara", "braze", "gong", "google"]):
+    if any(k in company_clean.lower() for k in ["openai", "anthropic", "elevenlabs", "glean", "datadog", "salesforce", "zendesk", "avra", "harvey", "deel", "stripe", "databricks", "cloudflare", "palantir", "confluent", "grafana", "elastic", "samsara", "braze", "gong", "google"]):
         score += 10
         breakdown.append({"label": "Empresa Tier-1 / AI Unicorn", "pts": 10})
 
-    # Slight penalty for overly SWE-heavy titles
     if "applied ai engineer" in t_low or "forward deployed engineer" in t_low:
         score -= 6
         breakdown.append({"label": "Perfil mais SWE / código pesado", "pts": -6})
@@ -312,20 +419,20 @@ def score_job(company: str, title: str, loc: str, url: str, source: str, is_remo
     score = min(score, 99)
     tier = "S-TIER" if score >= 80 else ("A-TIER" if score >= 70 else "B-TIER")
     return {
-        "id": f"{source}:{company}:{url}",
-        "company": company,
-        "title": title.strip(),
-        "location": loc.strip() or loc_label,
+        "id": f"{source_clean}:{company_clean}:{url_clean}",
+        "company": company_clean,
+        "title": title_clean,
+        "location": loc_clean or loc_label,
         "geo_bucket": loc_label,
         "remote": remote_ok,
         "score": score,
         "tier": tier,
         "score_breakdown": breakdown,
         "cv": cv_track,
-        "url": url,
-        "source": source,
-        "published": published[:10] if published else "",
-        "salary": salary,
+        "url": url_clean,
+        "source": source_clean,
+        "published": pub_clean[:10] if pub_clean else "",
+        "salary": sal_clean,
     }
 
 
@@ -337,18 +444,26 @@ def fetch_ashby(company: str, slug: str):
         data = json.loads(raw)
     except Exception:
         return []
+    if not isinstance(data, dict):
+        return []
+    jobs_arr = data.get("jobs")
+    if not isinstance(jobs_arr, list):
+        return []
     out = []
-    for j in data.get("jobs", []):
-        title = j.get("title", "")
-        loc = str(j.get("location", ""))
-        sec = j.get("secondaryLocations") or []
+    for j in jobs_arr:
+        if not isinstance(j, dict):
+            continue
+        title = str(j.get("title") or "")
+        loc = str(j.get("location") or "")
+        sec = j.get("secondaryLocations") if isinstance(j.get("secondaryLocations"), list) else []
         if sec:
-            loc_full = loc + " | " + ", ".join(str(s.get("location", s)) if isinstance(s, dict) else str(s) for s in sec)
+            sec_str = ", ".join(str(s.get("location", s)) if isinstance(s, dict) else str(s) for s in sec if s is not None)
+            loc_full = f"{loc} / {sec_str}" if loc and sec_str else (loc or sec_str)
         else:
             loc_full = loc
-        is_rem = bool(j.get("isRemote")) or "remote" in loc_full.lower()
-        comp = j.get("compensationTierSummary") or ""
-        item = score_job(company, title, loc_full, j.get("jobUrl", ""), "Ashby", is_rem, str(j.get("publishedAt", "")), comp)
+        is_rem = bool(j.get("isRemote")) or bool(_REMOTE_WORD_RE.search(loc_full))
+        comp = str(j.get("compensationTierSummary") or "")
+        item = score_job(company, title, loc_full, str(j.get("jobUrl") or ""), "Ashby", is_rem, str(j.get("publishedAt") or ""), comp)
         if item:
             out.append(item)
     return out
@@ -362,11 +477,19 @@ def fetch_greenhouse(company: str, slug: str):
         data = json.loads(raw)
     except Exception:
         return []
+    if not isinstance(data, dict):
+        return []
+    jobs_arr = data.get("jobs")
+    if not isinstance(jobs_arr, list):
+        return []
     out = []
-    for j in data.get("jobs", []):
-        title = j.get("title", "")
-        loc = j.get("location", {}).get("name", "") if isinstance(j.get("location"), dict) else str(j.get("location", ""))
-        item = score_job(company, title, loc, j.get("absolute_url", ""), "Greenhouse", "remote" in loc.lower(), str(j.get("updated_at", "")))
+    for j in jobs_arr:
+        if not isinstance(j, dict):
+            continue
+        title = str(j.get("title") or "")
+        raw_loc = j.get("location")
+        loc = str(raw_loc.get("name") or "") if isinstance(raw_loc, dict) else str(raw_loc or "")
+        item = score_job(company, title, loc, str(j.get("absolute_url") or ""), "Greenhouse", bool(_REMOTE_WORD_RE.search(loc)), str(j.get("updated_at") or ""))
         if item:
             out.append(item)
     return out
@@ -386,23 +509,23 @@ def fetch_lever(company: str, slug: str):
     for j in arr:
         if not isinstance(j, dict):
             continue
-        title = j.get("text", "")
-        cats = j.get("categories") or {}
-        loc = str(cats.get("location", ""))
-        all_locs = cats.get("allLocations") or []
-        if all_locs and isinstance(all_locs, list):
-            loc_full = " | ".join(str(x) for x in all_locs)
+        title = str(j.get("text") or "")
+        cats = j.get("categories") if isinstance(j.get("categories"), dict) else {}
+        loc = str(cats.get("location") or "")
+        all_locs = cats.get("allLocations") if isinstance(cats.get("allLocations"), list) else []
+        if all_locs:
+            loc_full = " / ".join(str(x) for x in all_locs if x is not None)
         else:
             loc_full = loc
-        wp = str(j.get("workplaceType", "")).lower()
-        is_rem = (wp == "remote") or ("remote" in loc_full.lower())
+        wp = str(j.get("workplaceType") or "").lower()
+        is_rem = (wp == "remote") or bool(_REMOTE_WORD_RE.search(loc_full))
         pub = ""
         if j.get("createdAt"):
             try:
                 pub = datetime.datetime.fromtimestamp(int(j["createdAt"]) / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
             except Exception:
                 pass
-        url = j.get("hostedUrl") or j.get("applyUrl") or ""
+        url = str(j.get("hostedUrl") or j.get("applyUrl") or "")
         item = score_job(company, title, loc_full, url, "Lever", is_rem, pub)
         if item:
             out.append(item)
@@ -415,11 +538,13 @@ def fetch_workday(company: str, label: str, api_url: str, public_url: str, loc: 
         return []
     try:
         d = json.loads(raw)
-        ji = d.get("jobPostingInfo", {})
-        if not ji.get("title"):
+        if not isinstance(d, dict):
             return []
-        title = ji.get("title", label)
-        posted = ji.get("postedOn", "")
+        ji = d.get("jobPostingInfo")
+        if not isinstance(ji, dict) or not ji.get("title"):
+            return []
+        title = str(ji.get("title") or label)
+        posted = str(ji.get("postedOn") or "")
         item = score_job(company, title, loc, public_url, "Workday", False, posted)
         if item:
             item["published"] = posted
@@ -437,18 +562,25 @@ def fetch_remoteok():
         arr = json.loads(raw)
     except Exception:
         return []
+    if not isinstance(arr, list):
+        return []
     out = []
     for j in arr[1:]:
         if not isinstance(j, dict):
             continue
-        title = j.get("position", "")
-        company = j.get("company", "")
-        loc = j.get("location", "") or "Worldwide"
-        url = j.get("url", "")
+        title = str(j.get("position") or "")
+        company = str(j.get("company") or "")
+        loc = str(j.get("location") or "") or "Worldwide"
+        url = str(j.get("url") or "")
         sal = ""
-        if j.get("salary_min") and j.get("salary_max"):
-            sal = f"US${j['salary_min']:,}–US${j['salary_max']:,}/yr"
-        item = score_job(company, title, loc, url, "RemoteOK", True, str(j.get("date", "")), sal)
+        try:
+            smin = int(float(j.get("salary_min") or 0))
+            smax = int(float(j.get("salary_max") or 0))
+            if smin > 0 and smax > 0:
+                sal = f"US${smin:,}-US${smax:,}/yr"
+        except (TypeError, ValueError):
+            sal = ""
+        item = score_job(company, title, loc, url, "RemoteOK", True, str(j.get("date") or ""), sal)
         if item:
             out.append(item)
     return out
@@ -469,19 +601,21 @@ def fetch_google_careers_br():
             data = json.loads(m.group(1))
         except Exception:
             break
-        jobs_list = data[0] if data and isinstance(data[0], list) else []
+        jobs_list = data[0] if isinstance(data, list) and data and isinstance(data[0], list) else []
         if not jobs_list:
             break
         for j in jobs_list:
             if not isinstance(j, list) or len(j) < 10:
                 continue
-            jid = str(j[0])
-            if jid in seen_ids:
+            if j[0] is None or j[1] is None:
+                continue
+            jid = str(j[0]).strip()
+            if not jid or jid in seen_ids:
                 continue
             seen_ids.add(jid)
             title = str(j[1])
-            locs = [str(l[0]) for l in j[9] if isinstance(l, list) and l] if isinstance(j[9], list) else ["Brazil"]
-            loc_str = ", ".join(locs[:2])
+            locs = [str(l[0]) for l in j[9] if isinstance(l, list) and l and l[0] is not None] if isinstance(j[9], list) else ["Brazil"]
+            loc_str = ", ".join(locs[:2]) if locs else "Brazil"
             jurl = f"https://www.google.com/about/careers/applications/jobs/results/{jid}"
             item = score_job("Google", title, loc_str, jurl, "GoogleCareers", False, "")
             if item:
@@ -493,7 +627,7 @@ def fetch_linkedin_guest(keywords: str, location: str, remote_only: bool = False
     params = {
         "keywords": keywords,
         "location": location,
-        "f_TPR": "r604800",  # Last 7 days
+        "f_TPR": "r604800",
         "start": "0",
     }
     if remote_only:
@@ -517,7 +651,7 @@ def fetch_linkedin_guest(keywords: str, location: str, remote_only: bool = False
         loc = html_lib.unescape(re.sub(r"<[^>]+>", "", m_loc.group(1))).strip() if m_loc else location
         jurl = m_url.group(1).strip()
         pub = m_date.group(1) if m_date else ""
-        item = score_job(company, title, loc, jurl, "LinkedIn", remote_only or ("remoto" in loc.lower() or "remote" in loc.lower()), pub)
+        item = score_job(company, title, loc, jurl, "LinkedIn", remote_only or bool(_REMOTE_WORD_RE.search(loc)), pub)
         if item:
             out.append(item)
     return out
@@ -531,21 +665,38 @@ def fetch_himalayas():
         data = json.loads(raw)
     except Exception:
         return []
+    if not isinstance(data, dict):
+        return []
+    jobs_arr = data.get("jobs")
+    if not isinstance(jobs_arr, list):
+        return []
     out = []
-    for j in data.get("jobs", []):
-        title = j.get("title", "")
-        company = j.get("companyName", "")
-        locs = j.get("locationRestrictions") or ["Worldwide"]
-        loc_str = ", ".join(locs) if isinstance(locs, list) else str(locs)
-        url = j.get("applicationLink") or j.get("guid") or ""
+    for j in jobs_arr:
+        if not isinstance(j, dict):
+            continue
+        title = str(j.get("title") or "")
+        company = str(j.get("companyName") or "")
+        raw_locs = j.get("locationRestrictions")
+        if isinstance(raw_locs, list) and raw_locs:
+            loc_str = ", ".join(str(x) for x in raw_locs if x is not None) or "Worldwide"
+        elif raw_locs:
+            loc_str = str(raw_locs)
+        else:
+            loc_str = "Worldwide"
+        url = str(j.get("applicationLink") or j.get("guid") or "")
         sal = ""
-        if j.get("minSalary") and j.get("maxSalary"):
-            cur = j.get("currency") or "USD"
-            sal = f"{cur} {int(j['minSalary']):,}–{int(j['maxSalary']):,}/yr"
+        try:
+            smin = int(float(j.get("minSalary") or 0))
+            smax = int(float(j.get("maxSalary") or 0))
+            if smin > 0 and smax > 0:
+                cur = str(j.get("currency") or "USD").strip()
+                sal = f"{cur} {smin:,}-{smax:,}/yr"
+        except (TypeError, ValueError):
+            sal = ""
         pub = ""
         if j.get("pubDate"):
             try:
-                pub = datetime.datetime.fromtimestamp(int(j["pubDate"]), datetime.timezone.utc).strftime("%Y-%m-%d")
+                pub = datetime.datetime.fromtimestamp(int(float(j["pubDate"])), datetime.timezone.utc).strftime("%Y-%m-%d")
             except Exception:
                 pass
         item = score_job(company, title, loc_str, url, "Himalayas", True, pub, sal)
@@ -556,12 +707,6 @@ def fetch_himalayas():
 
 def main():
     RADAR_DIR.mkdir(parents=True, exist_ok=True)
-    seen = {}
-    if SEEN_FILE.exists():
-        try:
-            seen = json.loads(SEEN_FILE.read_text())
-        except Exception:
-            seen = {}
 
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
@@ -577,7 +722,6 @@ def main():
         futs.append(ex.submit(fetch_remoteok))
         futs.append(ex.submit(fetch_himalayas))
         futs.append(ex.submit(fetch_google_careers_br))
-        # Public LinkedIn guest job searches (Last 7 days, zero account risk)
         li_queries = [
             ("Solutions Engineer AI", "São Paulo, Brazil", False),
             ("Deployment Strategist", "São Paulo, Brazil", False),
@@ -592,100 +736,153 @@ def main():
 
         for f in concurrent.futures.as_completed(futs):
             try:
-                results.extend(f.result())
+                res_chunk = f.result()
+                if isinstance(res_chunk, list):
+                    results.extend(res_chunk)
             except Exception:
                 pass
 
-    # Deduplicate by (company, normalized title) so multi-city LinkedIn reposts appear once
     dedup = {}
     for r in results:
-        norm_title = re.sub(r"\W+", " ", r["title"].lower()).strip()
-        key = (r["company"].lower().strip(), norm_title)
-        if key not in dedup or r["score"] > dedup[key]["score"]:
+        if not isinstance(r, dict):
+            continue
+        norm_title = re.sub(r"\W+", " ", str(r.get("title") or "").lower()).strip()
+        key = (str(r.get("company") or "").lower().strip(), norm_title)
+        existing = dedup.get(key)
+        if existing is None or (
+            int(r.get("score") or 0),
+            _source_priority(str(r.get("source") or "")),
+        ) > (
+            int(existing.get("score") or 0),
+            _source_priority(str(existing.get("source") or "")),
+        ):
             dedup[key] = r
-    jobs = sorted(dedup.values(), key=lambda x: (-x["score"], x["company"], x["title"]))
+    jobs = sorted(dedup.values(), key=lambda x: (-int(x.get("score") or 0), str(x.get("company") or ""), str(x.get("title") or "")))
 
     today = datetime.datetime.now().strftime("%Y-%m-%d")
-    new_count = 0
-    for j in jobs:
-        if j["url"] not in seen:
-            j["is_new"] = True
-            seen[j["url"]] = {"first_seen": today, "company": j["company"], "title": j["title"]}
-            new_count += 1
-        else:
-            j["is_new"] = False
-
-    SEEN_FILE.write_text(json.dumps(seen, indent=2, ensure_ascii=False))
-
-    # Split Remote vs São Paulo / Hybrid
-    remote_jobs = [j for j in jobs if j["remote"]]
-    sp_jobs = [j for j in jobs if not j["remote"]]
-
     report_path = RADAR_DIR / f"radar_{today}.md"
-    lines = [
-        f"# Radar Diário de Vagas — {today}",
-        "",
-        f"Varredura automática em **{len(ASHBY_BOARDS)} boards Ashby + {len(GREENHOUSE_BOARDS)} boards Greenhouse + {len(LEVER_BOARDS)} boards Lever + Google Careers (BR-only) + Workday (Salesforce/Zendesk) + LinkedIn Público (7d) + RemoteOK + Himalayas**.",
-        f"**Total encontrado com fit:** `{len(jobs)}` vagas (`{len(remote_jobs)}` Remotas / LATAM + `{len(sp_jobs)}` São Paulo / Híbrido) | **Novas hoje:** `{new_count}`.",
-        "",
-        "---",
-        "",
-        "## 🌎 1. Remoto (Brasil / LATAM / Global — Prioridade Home Office & USD)",
-        "",
-        "| Score | Status | Empresa | Cargo | Local / Geo | Salário | CV | Fonte |",
-        "| :---: | :---: | :--- | :--- | :--- | :--- | :--- | :---: |",
-    ]
-    for j in remote_jobs[:30]:
-        st = "🆕" if j["is_new"] else "•"
-        loc_short = j["location"][:45]
-        lines.append(
-            f"| **{j['score']}** | {st} | **{j['company']}** | [{j['title']}]({j['url']}) | {loc_short} | {j['salary'] or '—'} | `{j['cv']}` | {j['source']} |"
-        )
+    latest_path = RADAR_DIR / "latest.json"
 
-    lines += [
-        "",
-        "---",
-        "",
-        "## 🏙️ 2. São Paulo / Brasil (Presencial ou Híbrido — Big Tech & AI Unicorns)",
-        "",
-        "| Score | Status | Empresa | Cargo | Local | Publicada | CV | Fonte |",
-        "| :---: | :---: | :--- | :--- | :--- | :---: | :--- | :---: |",
-    ]
-    for j in sp_jobs[:30]:
-        st = "🆕" if j["is_new"] else "•"
-        loc_short = j["location"][:45]
-        lines.append(
-            f"| **{j['score']}** | {st} | **{j['company']}** | [{j['title']}]({j['url']}) | {loc_short} | {j['published'] or '—'} | `{j['cv']}` | {j['source']} |"
-        )
+    lock_fd = os.open(str(RADAR_LOCK_FILE), os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
 
-    report_path.write_text("\n".join(lines) + "\n")
+        if len(jobs) == 0 and latest_path.is_file():
+            try:
+                prev_latest = json.loads(latest_path.read_text(encoding="utf-8"))
+                if isinstance(prev_latest, dict) and isinstance(prev_latest.get("jobs"), list) and len(prev_latest["jobs"]) > 0:
+                    print("WARNING: 0 jobs fetched (possible network outage); preserving existing non-empty latest.json.", file=sys.stderr)
+                    return
+            except Exception:
+                pass
 
-    # Also write structured JSON snapshot for the Career Command Center dashboard
-    latest_payload = {
-        "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "date": today,
-        "stats": {
-            "total": len(jobs),
-            "remote": len(remote_jobs),
-            "sp": len(sp_jobs),
-            "new": new_count,
-            "boards_ashby": len(ASHBY_BOARDS),
-            "boards_greenhouse": len(GREENHOUSE_BOARDS),
-            "boards_lever": len(LEVER_BOARDS),
-            "total_boards": len(ASHBY_BOARDS) + len(GREENHOUSE_BOARDS) + len(LEVER_BOARDS),
-        },
-        "jobs": jobs,
-    }
-    (RADAR_DIR / "latest.json").write_text(json.dumps(latest_payload, indent=2, ensure_ascii=False))
+        seen = {}
+        if SEEN_FILE.exists():
+            try:
+                seen = json.loads(SEEN_FILE.read_text(encoding="utf-8"))
+            except Exception:
+                seen = {}
+        if not isinstance(seen, dict):
+            seen = {}
+
+        new_count = 0
+        for j in jobs:
+            jurl = str(j.get("url") or "").strip()
+            if not jurl:
+                j["is_new"] = False
+                continue
+            if jurl not in seen:
+                j["is_new"] = True
+                seen[jurl] = {"first_seen": today, "company": j["company"], "title": j["title"]}
+                new_count += 1
+            else:
+                j["is_new"] = False
+
+        _atomic_write_text(SEEN_FILE, json.dumps(seen, indent=2, ensure_ascii=False))
+
+        remote_jobs = [j for j in jobs if j.get("remote")]
+        sp_jobs = [j for j in jobs if not j.get("remote")]
+
+        lines = [
+            f"# Radar Diário de Vagas - {today}",
+            "",
+            f"Varredura automática em **{len(ASHBY_BOARDS)} boards Ashby + {len(GREENHOUSE_BOARDS)} boards Greenhouse + {len(LEVER_BOARDS)} boards Lever + Google Careers (BR-only) + Workday (Salesforce/Zendesk) + LinkedIn Público (7d) + RemoteOK + Himalayas**.",
+            f"**Total encontrado com fit:** `{len(jobs)}` vagas (`{len(remote_jobs)}` Remotas / LATAM + `{len(sp_jobs)}` São Paulo / Híbrido) | **Novas hoje:** `{new_count}`.",
+            "",
+            "---",
+            "",
+            "## 🌎 1. Remoto (Brasil / LATAM / Global - Prioridade Home Office & USD)",
+            "",
+            "| Score | Status | Empresa | Cargo | Local / Geo | Salário | CV | Fonte |",
+            "| :---: | :---: | :--- | :--- | :--- | :--- | :--- | :---: |",
+        ]
+        for j in remote_jobs[:30]:
+            st = "🆕" if j.get("is_new") else "•"
+            loc_short = _md_cell(j.get("location", ""))[:45]
+            co_cell = _md_cell(j.get("company", ""))
+            title_cell = _md_cell(j.get("title", ""))
+            url_cell = _md_url(j.get("url", ""))
+            sal_cell = _md_cell(j.get("salary", "")) or "-"
+            cv_cell = _md_cell(j.get("cv", ""))
+            src_cell = _md_cell(j.get("source", ""))
+            lines.append(
+                f"| **{j['score']}** | {st} | **{co_cell}** | [{title_cell}]({url_cell}) | {loc_short} | {sal_cell} | `{cv_cell}` | {src_cell} |"
+            )
+
+        lines += [
+            "",
+            "---",
+            "",
+            "## 🏙️ 2. São Paulo / Brasil (Presencial ou Híbrido - Big Tech & AI Unicorns)",
+            "",
+            "| Score | Status | Empresa | Cargo | Local | Publicada | CV | Fonte |",
+            "| :---: | :---: | :--- | :--- | :--- | :---: | :--- | :---: |",
+        ]
+        for j in sp_jobs[:30]:
+            st = "🆕" if j.get("is_new") else "•"
+            loc_short = _md_cell(j.get("location", ""))[:45]
+            co_cell = _md_cell(j.get("company", ""))
+            title_cell = _md_cell(j.get("title", ""))
+            url_cell = _md_url(j.get("url", ""))
+            pub_cell = _md_cell(j.get("published", "")) or "-"
+            cv_cell = _md_cell(j.get("cv", ""))
+            src_cell = _md_cell(j.get("source", ""))
+            lines.append(
+                f"| **{j['score']}** | {st} | **{co_cell}** | [{title_cell}]({url_cell}) | {loc_short} | {pub_cell} | `{cv_cell}` | {src_cell} |"
+            )
+
+        _atomic_write_text(report_path, "\n".join(lines) + "\n")
+
+        latest_payload = {
+            "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "date": today,
+            "stats": {
+                "total": len(jobs),
+                "remote": len(remote_jobs),
+                "sp": len(sp_jobs),
+                "new": new_count,
+                "boards_ashby": len(ASHBY_BOARDS),
+                "boards_greenhouse": len(GREENHOUSE_BOARDS),
+                "boards_lever": len(LEVER_BOARDS),
+                "total_boards": len(ASHBY_BOARDS) + len(GREENHOUSE_BOARDS) + len(LEVER_BOARDS),
+            },
+            "jobs": jobs,
+        }
+        _atomic_write_text(latest_path, json.dumps(latest_payload, indent=2, ensure_ascii=False))
+    finally:
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        finally:
+            os.close(lock_fd)
 
     print(f"REPORT: {report_path}")
     print(f"TOTAL: {len(jobs)} (remote={len(remote_jobs)}, sp={len(sp_jobs)}, new={new_count})")
     print("\n--- TOP 15 REMOTE ---")
     for j in remote_jobs[:15]:
-        print(f"[{j['score']}] {j['company']} — {j['title']} ({j['geo_bucket']} | {j['location'][:40]}) {j['salary']} -> {j['url']}")
+        print(f"[{j['score']}] {j['company']} - {j['title']} ({j['geo_bucket']} | {j['location'][:40]}) {j['salary']} -> {j['url']}")
     print("\n--- TOP 15 SP ---")
     for j in sp_jobs[:15]:
-        print(f"[{j['score']}] {j['company']} — {j['title']} ({j['location'][:40]}) -> {j['url']}")
+        print(f"[{j['score']}] {j['company']} - {j['title']} ({j['location'][:40]}) -> {j['url']}")
 
 
 if __name__ == "__main__":

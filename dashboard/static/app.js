@@ -25,19 +25,19 @@
     outbound: "Outbound Scripts",
     referrals: "Referrals & Networking CRM",
     executive: "Pre-Call Dossier & Offer Calculator",
-    profile: "Profile Studio — LinkedIn & Multi-Platform",
-    languages: "Language Lab — Fluência EN / ES / PT (0–100)",
-    advisor: "Career Advisor — Consultor Estratégico",
+    profile: "Profile Studio - LinkedIn & Multi-Platform",
+    languages: "Language Lab - Fluência EN / ES / PT (0-100)",
+    advisor: "Career Advisor - Consultor Estratégico",
   };
 
   const OUTBOUND_SCRIPTS = [
     {
-      title: "Conexão Recruiter (< 300 chars — EN)",
+      title: "Conexão Recruiter (< 300 chars - EN)",
       tag: "D+0 • Remote LATAM / Global",
       body: "Hi [Name], I just applied for the [Role] role at [Company]. I bring [X]+ yrs of experience in [Your Core Domain] in UTC-3 (ET/CT overlap). Would love to connect!",
     },
     {
-      title: "Conexão Hiring Manager (< 300 chars — EN)",
+      title: "Conexão Hiring Manager (< 300 chars - EN)",
       tag: "D+0 • Direct HM",
       body: "Hi [Name], saw your team at [Company] is hiring for [Role]. I specialize in [Your Core Skills / Impact]. Applied today and would love to share a quick 2-min overview of my work.",
     },
@@ -47,13 +47,13 @@
       body: "Fala [Nome], tudo bem? Vi que abriu a vaga [Role] e meu background em [Sua Experiência Principal] bate muito com o escopo. Se fizer sentido pra você, topa me indicar internamente antes de eu aplicar no site? Já te mando meu CV atualizado + 3 bullets de fit!",
     },
     {
-      title: "Follow-up Curto (D+5 — EN)",
+      title: "Follow-up Curto (D+5 - EN)",
       tag: "D+5 • Pós-conexão aceita",
-      body: "Hi [Name], thanks for connecting! Just floating my application for [Role] at [Company] back to the top of your inbox — happy to jump on a quick 10-min intro whenever convenient this week.",
+      body: "Hi [Name], thanks for connecting! Just floating my application for [Role] at [Company] back to the top of your inbox - happy to jump on a quick 10-min intro whenever convenient this week.",
     },
   ];
 
-  const DEMO_JD = `Senior AI Solutions Engineer — Enterprise LATAM (Remote Brazil / São Paulo)
+  const DEMO_JD = `Senior AI Solutions Engineer - Enterprise LATAM (Remote Brazil / São Paulo)
 We are looking for a Senior Solutions Engineer to partner with Enterprise Account Executives on technical discovery, C-level executive briefings, and live Proof of Concept (PoC) deployments of Agentic AI workflows and Enterprise Search.
 Requirements:
 - 5+ years in Pre-Sales, Solutions Engineering, or Enterprise Engagement Management
@@ -69,18 +69,21 @@ Requirements:
     contacts: [],
     resumes: { base: [], tailored: [] },
     analytics: null,
+    profile: null,
     pipeViewMode: "kanban",
     contactTypeFilter: "all",
     cmdSelected: 0,
     cmdItems: [],
-    interview: { active: false, history: [], recorder: null, chunks: [], recording: false, currentAudio: null, recTimer: null, recSec: 0 },
-    langTest: { recorder: null, chunks: [], recording: false, timer: null, sec: 0 },
+    advisorEpoch: 0,
+    interview: { active: false, history: [], recorder: null, stream: null, recording: false, cancelled: false, starting: false, chunks: [], currentAudio: null, recTimer: null, recSec: 0 },
+    langTest: { recorder: null, stream: null, recording: false, cancelled: false, starting: false, chunks: [], timer: null, sec: 0 },
     advisorHistory: [],
     filters: {
       search: "",
       geo: "all",
       track: "all",
       source: "all",
+      tier: "all",
       onlyNew: false,
       pipeStatus: "all",
     },
@@ -150,7 +153,7 @@ Requirements:
 
     const wrap = el("div", { className: "score-ring-wrap" }, [
       svg,
-      el("span", { className: "score-ring-num", textContent: String(score) }),
+      el("span", { className: "score-ring-num", textContent: String(Number(score) || 0) }),
     ]);
     wrap.style.width = `${size}px`;
     wrap.style.height = `${size}px`;
@@ -227,8 +230,10 @@ Requirements:
 
   function safeHref(url) {
     if (!url || typeof url !== "string") return "";
+    const trimmed = url.trim();
+    if (!/^https?:\/\//i.test(trimmed)) return "";
     try {
-      const u = new URL(url, window.location.origin);
+      const u = new URL(trimmed);
       if (u.protocol === "https:" || u.protocol === "http:") return u.href;
     } catch (_) {
       return "";
@@ -264,28 +269,56 @@ Requirements:
     window.setTimeout(() => node.remove(), 4800);
   }
 
-  async function apiGet(path) {
-    const res = await fetch(path, { cache: "no-store" });
-    if (!res.ok) throw new Error("Falha ao consultar API");
-    return res.json();
+  async function apiGet(path, timeoutMs = 20000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(path, { cache: "no-store", signal: controller.signal });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Falha ao consultar API (HTTP ${res.status})`);
+      return data;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("Tempo esgotado aguardando a API (timeout).");
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timer);
+    }
   }
 
-  async function apiPost(path, body = {}) {
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Erro na requisição");
-    return data;
+  async function apiPost(path, body = {}, timeoutMs = 95000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body ?? {}),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erro na requisição");
+      return data;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("Tempo esgotado aguardando a API (timeout). Tente reenviar.");
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timer);
+    }
   }
 
   function switchView(viewName) {
-    document.querySelectorAll(".nav-item").forEach((b) => {
+    stopNeuralAudio();
+    cancelInterviewRecording();
+    cancelLangRecording();
+    document.querySelectorAll(".nav-item[data-view]").forEach((b) => {
       const active = b.getAttribute("data-view") === viewName;
       b.classList.toggle("active", active);
-      b.setAttribute("aria-selected", String(active));
+      if (active) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
     });
     document.querySelectorAll(".view").forEach((v) => {
       v.classList.toggle("active", v.id === `view-${viewName}`);
@@ -338,13 +371,13 @@ Requirements:
   /* SLIDE-OVER JOB INSPECTOR DRAWER */
   function openJobDrawer(job) {
     hideScorePopover();
-    const pipeUrls = new Set(state.pipeline.map((p) => p.url).filter(Boolean));
+    const pipeUrls = new Set(state.pipeline.map((p) => safeHref(p.url)).filter(Boolean));
     const href = safeHref(job.url);
     const inPipe = Boolean(href && pipeUrls.has(href));
     const tierLabel = job.score >= 80 ? "S-TIER • SNIPER" : job.score >= 70 ? "A-TIER • FORTE" : "B-TIER • EXPLORAR";
 
     document.getElementById("drawer-kicker").textContent = `${tierLabel} • ${job.source || "ATS"}`;
-    document.getElementById("drawer-company").textContent = job.company || "—";
+    document.getElementById("drawer-company").textContent = job.company || "-";
 
     const body = document.getElementById("drawer-body");
     const breakdown = Array.isArray(job.score_breakdown) ? job.score_breakdown : [];
@@ -385,10 +418,19 @@ Requirements:
           type: "button",
           className: inPipe ? "btn btn-in-crm" : "btn btn-glass",
           textContent: inPipe ? "Remover do CRM" : "+ Salvar no CRM",
-          onClick: async () => {
-            if (inPipe) await removeJobFromPipeline(job);
-            else await addJobToPipeline(job);
-            openJobDrawer(job);
+          onClick: async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            try {
+              if (inPipe) await removeJobFromPipeline(job);
+              else await addJobToPipeline(job);
+              const drawer = document.getElementById("job-drawer");
+              if (drawer && !drawer.classList.contains("hidden")) {
+                openJobDrawer(job);
+              }
+            } finally {
+              btn.disabled = false;
+            }
           },
         }),
         el("button", {
@@ -452,7 +494,7 @@ Requirements:
       { label: "Gerar CV Sob Medida (Express Tailor)", sub: "Modal • PDF 2 págs", run: () => openTailorModal() },
       { label: "Abrir Pipeline CRM (Kanban)", sub: "Aba • CRM", run: () => switchView("pipeline") },
       { label: "Ver Métricas & Relatórios Diários", sub: "Aba • Analytics", run: () => switchView("analytics") },
-      { label: "Ver Outbound Scripts (LinkedIn / go/refer)", sub: "Aba • Scripts", run: () => switchView("outbound") },
+      { label: "Ver Outbound Scripts (LinkedIn / Referral)", sub: "Aba • Scripts", run: () => switchView("outbound") },
       { label: "Abrir Referrals & Networking CRM", sub: "Aba • Pessoas-Chave", run: () => switchView("referrals") },
       { label: "Abrir Pre-Call Dossier & Calculadora de Oferta", sub: "Aba • Executive", run: () => switchView("executive") },
       { label: "Abrir Profile Studio (LinkedIn / Glassdoor / Wellfound)", sub: "Aba • Auditoria 0-100", run: () => switchView("profile") },
@@ -464,7 +506,7 @@ Requirements:
       .filter((j) => !q || `${j.company} ${j.title} ${j.location} ${j.source}`.toLowerCase().includes(q))
       .slice(0, 8)
       .map((j) => ({
-        label: `${j.company} — ${j.title}`,
+        label: `${j.company} - ${j.title}`,
         sub: `Score ${j.score} • ${j.geo_bucket} • ${j.source}`,
         run: () => {
           switchView("radar");
@@ -525,7 +567,7 @@ Requirements:
     document.getElementById("nav-count-radar").textContent = String(total);
     document.getElementById("nav-count-pipeline").textContent = String(pipeTotal);
     document.getElementById("nav-count-resumes").textContent = String(
-      state.resumes.base.length + state.resumes.tailored.length
+      (state.resumes?.base || []).length + (state.resumes?.tailored || []).length
     );
     document.getElementById("nav-count-reports").textContent = String(
       state.analytics && state.analytics.reports ? state.analytics.reports.length : 0
@@ -544,7 +586,7 @@ Requirements:
       fuEl.classList.toggle("alert", due > 0);
     }
 
-    document.getElementById("sidebar-last-scan").textContent = `Scan: ${state.radar.generated_at || "—"}`;
+    document.getElementById("sidebar-last-scan").textContent = `Scan: ${state.radar.generated_at || "-"}`;
     document.getElementById("header-meta").textContent = `${boards} ATS Boards • Google Careers BR • LinkedIn 7d`;
   }
 
@@ -560,6 +602,10 @@ Requirements:
       if (state.filters.geo === "google" && (j.company || "").toLowerCase() !== "google") return false;
       if (state.filters.track !== "all" && j.cv !== state.filters.track) return false;
       if (state.filters.source !== "all" && j.source !== state.filters.source) return false;
+      const sc = Number(j.score) || 0;
+      if (state.filters.tier === "S" && sc < 80) return false;
+      if (state.filters.tier === "A" && (sc < 70 || sc >= 80)) return false;
+      if (state.filters.tier === "B" && sc >= 70) return false;
       if (q) {
         const hay = `${j.company} ${j.title} ${j.location} ${j.source} ${j.cv}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -574,7 +620,7 @@ Requirements:
       return;
     }
 
-    const pipeUrls = new Set(state.pipeline.map((p) => p.url).filter(Boolean));
+    const pipeUrls = new Set(state.pipeline.map((p) => safeHref(p.url)).filter(Boolean));
 
     for (const j of filtered) {
       const href = safeHref(j.url);
@@ -585,7 +631,7 @@ Requirements:
       ring.addEventListener("mouseleave", hideScorePopover);
 
       const jobHead = el("div", { className: "job-head" }, [
-        el("span", { className: "job-co", textContent: j.company || "—" }),
+        el("span", { className: "job-co", textContent: j.company || "-" }),
         j.is_new ? el("span", { className: "badge-new", textContent: "NEW" }) : null,
       ]);
 
@@ -610,10 +656,16 @@ Requirements:
         onMouseleave: (e) => {
           if (inPipe) e.currentTarget.textContent = "No CRM";
         },
-        onClick: (e) => {
+        onClick: async (e) => {
           e.stopPropagation();
-          if (inPipe) removeJobFromPipeline(j);
-          else addJobToPipeline(j);
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          try {
+            if (inPipe) await removeJobFromPipeline(j);
+            else await addJobToPipeline(j);
+          } finally {
+            btn.disabled = false;
+          }
         },
       });
 
@@ -662,6 +714,7 @@ Requirements:
       renderMetrics();
       renderRadar();
       renderPipeline();
+      populateInterviewPicker();
       toast(`${j.company} adicionado ao Pipeline.`, { ok: true, onUndo: () => removeJobFromPipeline(j) });
     } catch (err) {
       toast(err.message);
@@ -676,6 +729,7 @@ Requirements:
       renderMetrics();
       renderRadar();
       renderPipeline();
+      populateInterviewPicker();
       toast(`${j.company} removido do Pipeline.`, { onUndo: () => addJobToPipeline(j) });
     } catch (err) {
       toast(err.message);
@@ -786,13 +840,26 @@ Requirements:
                 : el("span", { className: "job-title", textContent: item.title }),
             ]),
             el("td", {}, [buildStatusSelect(item)]),
-            el("td", {}, [el("span", { className: "pill-tag", textContent: item.salary_anchor || "—" })]),
+            el("td", {}, [el("span", { className: "pill-tag", textContent: item.salary_anchor || "-" })]),
             el("td", {}, [el("span", { className: "pill-tag", textContent: item.cv || "AI_Strategist_SE" })]),
-            el("td", {}, [el("span", { className: "loc-detail", textContent: item.contact || "—" })]),
+            el("td", {}, [el("span", { className: "loc-detail", textContent: item.contact || "-" })]),
             el("td", {}, [
               el("div", { className: "row-actions" }, [
                 el("button", { type: "button", className: "btn btn-glass btn-xs", textContent: "Editar", onClick: () => openAppModal(item) }),
-                el("button", { type: "button", className: "btn btn-glass btn-xs", textContent: "Remover", onClick: () => deletePipelineById(item) }),
+                el("button", {
+                  type: "button",
+                  className: "btn btn-glass btn-xs",
+                  textContent: "Remover",
+                  onClick: async (e) => {
+                    const btn = e.currentTarget;
+                    btn.disabled = true;
+                    try {
+                      await deletePipelineById(item);
+                    } finally {
+                      btn.disabled = false;
+                    }
+                  },
+                }),
               ]),
             ]),
           ])
@@ -822,16 +889,22 @@ Requirements:
       className: "status-mini",
       "aria-label": "Alterar status",
       onChange: async (e) => {
-        const updated = { ...item, status: e.target.value };
+        const selectEl = e.currentTarget;
+        const prevStatus = item.status;
+        const updated = { ...item, status: selectEl.value };
+        selectEl.disabled = true;
         try {
           const res = await apiPost("/api/pipeline/upsert", updated);
           state.pipeline = res.items || state.pipeline;
           await refreshAnalytics();
           renderMetrics();
           renderPipeline();
-          toast(`${item.company} → ${updated.status}`, { ok: true });
+          toast(`${item.company} -> ${updated.status}`, { ok: true });
         } catch (err) {
+          selectEl.value = prevStatus;
           toast(err.message);
+        } finally {
+          selectEl.disabled = false;
         }
       },
     });
@@ -862,7 +935,21 @@ Requirements:
         buildStatusSelect(item),
         el("div", { className: "row-actions" }, [
           el("button", { type: "button", className: "btn btn-glass btn-xs", textContent: "Editar", onClick: () => openAppModal(item) }),
-          el("button", { type: "button", className: "btn btn-glass btn-xs", textContent: "×", "aria-label": "Remover", onClick: () => deletePipelineById(item) }),
+          el("button", {
+            type: "button",
+            className: "btn btn-glass btn-xs",
+            textContent: "×",
+            "aria-label": "Remover",
+            onClick: async (e) => {
+              const btn = e.currentTarget;
+              btn.disabled = true;
+              try {
+                await deletePipelineById(item);
+              } finally {
+                btn.disabled = false;
+              }
+            },
+          }),
         ]),
       ])
     );
@@ -877,14 +964,20 @@ Requirements:
       renderMetrics();
       renderRadar();
       renderPipeline();
+      populateInterviewPicker();
       toast(`${item.company} removido do CRM.`, {
         onUndo: async () => {
-          const r2 = await apiPost("/api/pipeline/upsert", item);
-          state.pipeline = r2.items || state.pipeline;
-          await refreshAnalytics();
-          renderMetrics();
-          renderRadar();
-          renderPipeline();
+          try {
+            const r2 = await apiPost("/api/pipeline/upsert", item);
+            state.pipeline = r2.items || state.pipeline;
+            await refreshAnalytics();
+            renderMetrics();
+            renderRadar();
+            renderPipeline();
+            populateInterviewPicker();
+          } catch (undoErr) {
+            toast(undoErr.message);
+          }
         },
       });
     } catch (err) {
@@ -899,9 +992,10 @@ Requirements:
       target.appendChild(el("div", { className: "empty", textContent: "Sem dados." }));
       return;
     }
-    const maxVal = Math.max(1, ...entries.map(([, v]) => v));
-    for (const [label, val] of entries) {
-      const pct = Math.round((val / maxVal) * 100);
+    const maxVal = Math.max(1, ...entries.map(([, v]) => Number(v) || 0));
+    for (const [label, rawVal] of entries) {
+      const val = Number(rawVal) || 0;
+      const pct = Math.max(0, Math.min(100, Math.round((val / maxVal) * 100)));
       const fill = el("div", { className: `bar-fill ${colorClass}` });
       fill.style.width = `${pct}%`;
       target.appendChild(
@@ -930,9 +1024,7 @@ Requirements:
     // Realist executive headhunter conversion model: Cold ~4.5%, Referral/Direct Outbound ~22%
     const blendedConv = (1 - refPct) * 0.045 + refPct * 0.22;
     const interviewsPerMonth = Math.max(0.5, appsPerWeek * 4.2 * blendedConv);
-    // Average ~4.5 first-round interviews to land 1 strong offer
     const weeksToOffer = Math.max(3, Math.round((4.5 / (interviewsPerMonth / 4.2)) + 2.5));
-    // Probability of landing offer within 12 weeks (Jan-Mar 2027 window)
     const expectedOffers12w = (appsPerWeek * 12 * blendedConv) / 4.5;
     const probMar = Math.min(97, Math.round((1 - Math.exp(-expectedOffers12w)) * 100));
 
@@ -953,19 +1045,19 @@ Requirements:
     if (sTierJobs.length > 0) {
       items.push({
         cls: "insight-item",
-        text: `Você tem ${sTierJobs.length} vagas S-Tier (80+) abertas agora (topo: ${sTierJobs[0].company} — ${sTierJobs[0].title}). Priorize aplicar com Tailor CV + ping direto no HM.`,
+        text: `Você tem ${sTierJobs.length} vagas S-Tier (80+) abertas agora (topo: ${sTierJobs[0].company} - ${sTierJobs[0].title}). Priorize aplicar com Tailor CV + ping direto no HM.`,
       });
     }
     if (wDone < 5) {
       items.push({
         cls: "insight-item insight-blue",
-        text: `Ritmo semanal atual: ${wDone}/10 aplicações. Subir para 8–10/semana com 40% via referral/outbound eleva sua chance de oferta até Mar/2027 para >80%.`,
+        text: `Ritmo semanal atual: ${wDone}/10 aplicações. Subir para 8-10/semana com 40% via referral/outbound eleva sua chance de oferta até Mar/2027 para >80%.`,
       });
     }
     if (topRemote) {
       items.push({
         cls: "insight-item insight-green",
-        text: `Melhor oportunidade Remoto LATAM/USD ativa: ${topRemote.company} — ${topRemote.title} (Score ${topRemote.score}).`,
+        text: `Melhor oportunidade Remoto LATAM/USD ativa: ${topRemote.company} - ${topRemote.title} (Score ${topRemote.score}).`,
       });
     }
 
@@ -975,16 +1067,37 @@ Requirements:
   }
 
   function jumpToRadarFilter(patch) {
-    state.filters = { ...state.filters, search: "", geo: "all", track: "all", source: "all", onlyNew: false, ...patch };
+    state.filters = { ...state.filters, search: "", geo: "all", track: "all", source: "all", tier: "all", onlyNew: false, ...patch };
+    const trackSel = document.getElementById("filter-track");
+    const sourceSel = document.getElementById("filter-source");
+    if (trackSel) {
+      const hasTrack = Array.from(trackSel.options).some((o) => o.value === state.filters.track);
+      trackSel.value = hasTrack ? state.filters.track : "all";
+      if (!hasTrack) state.filters.track = "all";
+    }
+    if (sourceSel) {
+      const hasSource = Array.from(sourceSel.options).some((o) => o.value === state.filters.source);
+      if (hasSource) {
+        sourceSel.value = state.filters.source;
+      } else {
+        sourceSel.value = "all";
+        if (state.filters.source && state.filters.source !== "all") {
+          state.filters.search = state.filters.source;
+        }
+        state.filters.source = "all";
+      }
+    }
     document.getElementById("radar-search").value = state.filters.search;
-    document.getElementById("filter-track").value = state.filters.track;
-    document.getElementById("filter-source").value = state.filters.source;
     document.getElementById("filter-only-new").checked = state.filters.onlyNew;
     document.querySelectorAll("#geo-pills .seg-btn").forEach((x) =>
       x.classList.toggle("active", x.getAttribute("data-geo") === state.filters.geo)
     );
     switchView("radar");
     renderRadar();
+    if (state.filters.tier && state.filters.tier !== "all") {
+      const tierLabel = state.filters.tier === "S" ? "S-Tier (80+)" : state.filters.tier === "A" ? "A-Tier (70-79)" : "B-Tier (<70)";
+      toast(`Filtrando Radar: ${tierLabel} (clique em "Todas" para limpar)`);
+    }
   }
 
   async function loadReportContent(name) {
@@ -1004,7 +1117,7 @@ Requirements:
 
   function renderAnalytics() {
     if (!state.analytics) return;
-    document.getElementById("an-avg-score").textContent = `Score médio do pool: ${state.analytics.avg_score}/99`;
+    document.getElementById("an-avg-score").textContent = `Score médio do pool: ${state.analytics?.avg_score ?? 0}/99`;
 
     const geoMap = Object.fromEntries(state.analytics.by_geo || []);
     buildDonutChart(
@@ -1020,9 +1133,9 @@ Requirements:
     buildDonutChart(
       "donut-tiers",
       [
-        { label: "S-Tier (80+)", value: tierMap["S-TIER"] || 0, color: "#FF294B", onClick: () => jumpToRadarFilter({}) },
-        { label: "A-Tier (70–79)", value: tierMap["A-TIER"] || 0, color: "#FFB020", onClick: () => jumpToRadarFilter({}) },
-        { label: "B-Tier (<70)", value: tierMap["B-TIER"] || 0, color: "#3B82FF", onClick: () => jumpToRadarFilter({}) },
+        { label: "S-Tier (80+)", value: tierMap["S-TIER"] || 0, color: "#FF294B", onClick: () => jumpToRadarFilter({ tier: "S" }) },
+        { label: "A-Tier (70-79)", value: tierMap["A-TIER"] || 0, color: "#FFB020", onClick: () => jumpToRadarFilter({ tier: "A" }) },
+        { label: "B-Tier (<70)", value: tierMap["B-TIER"] || 0, color: "#3B82FF", onClick: () => jumpToRadarFilter({ tier: "B" }) },
       ],
       "QUALIDADE"
     );
@@ -1043,6 +1156,8 @@ Requirements:
     if (reports.length) {
       sel.value = reports.some((r) => r.name === prev) ? prev : reports[0].name;
       loadReportContent(sel.value);
+    } else {
+      loadReportContent("");
     }
   }
 
@@ -1069,13 +1184,19 @@ Requirements:
       ]);
     };
 
-    for (const r of state.resumes.base) baseList.appendChild(buildRow(r));
-    if (!state.resumes.tailored.length) {
+    const baseItems = state.resumes?.base || [];
+    const tailoredItems = state.resumes?.tailored || [];
+    if (!baseItems.length) {
+      baseList.appendChild(el("div", { className: "empty", textContent: "Nenhum CV base encontrado." }));
+    } else {
+      for (const r of baseItems) baseList.appendChild(buildRow(r));
+    }
+    if (!tailoredItems.length) {
       tailList.appendChild(
         el("div", { className: "empty", textContent: "Nenhum CV sob medida gerado ainda. Use 'Tailor CV' ou 'JD Sniper'." })
       );
     } else {
-      for (const r of state.resumes.tailored) tailList.appendChild(buildRow(r));
+      for (const r of tailoredItems) tailList.appendChild(buildRow(r));
     }
   }
 
@@ -1111,19 +1232,94 @@ Requirements:
   }
 
   /* TRILINGUAL INTERVIEW SIMULATOR */
+  function candidateDisplayLabel() {
+    const first = (state.profile?.name || "").trim().split(/\s+/)[0];
+    const tag = (first || state.profile?.brand_tag || "CANDIDATO").toUpperCase();
+    return `VOCÊ (${tag})`;
+  }
+
+  function pickAudioMimeType() {
+    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+      return "";
+    }
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"];
+    for (const c of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(c)) return c;
+      } catch (_) {}
+    }
+    return "";
+  }
+
+  function cancelInterviewRecording() {
+    const iv = state.interview;
+    if (iv.recTimer) {
+      window.clearInterval(iv.recTimer);
+      iv.recTimer = null;
+    }
+    if (iv.recording || iv.recorder) {
+      iv.cancelled = true;
+      try {
+        if (iv.recorder && iv.recorder.state !== "inactive") iv.recorder.stop();
+      } catch (_) {}
+    }
+    if (iv.stream) {
+      try {
+        iv.stream.getTracks().forEach((t) => t.stop());
+      } catch (_) {}
+      iv.stream = null;
+    }
+    iv.recording = false;
+    iv.starting = false;
+    iv.recorder = null;
+    iv.chunks = [];
+    const micBtn = document.getElementById("btn-iv-mic");
+    const micLbl = document.getElementById("iv-mic-label");
+    if (micBtn) micBtn.classList.remove("recording", "recording-warn");
+    if (micLbl) micLbl.textContent = "Gravar Voz";
+  }
+
+  function cancelLangRecording() {
+    const lt = state.langTest;
+    if (lt.timer) {
+      window.clearInterval(lt.timer);
+      lt.timer = null;
+    }
+    if (lt.recording || lt.recorder) {
+      lt.cancelled = true;
+      try {
+        if (lt.recorder && lt.recorder.state !== "inactive") lt.recorder.stop();
+      } catch (_) {}
+    }
+    if (lt.stream) {
+      try {
+        lt.stream.getTracks().forEach((t) => t.stop());
+      } catch (_) {}
+      lt.stream = null;
+    }
+    lt.recording = false;
+    lt.starting = false;
+    lt.recorder = null;
+    lt.chunks = [];
+    const btn = document.getElementById("btn-lg-mic");
+    const lbl = document.getElementById("lg-mic-label");
+    if (btn) btn.classList.remove("recording");
+    if (lbl) lbl.textContent = "Gravar Teste de Voz";
+  }
+
   function populateInterviewPicker() {
     const sel = document.getElementById("iv-job-picker");
     if (!sel) return;
-    sel.replaceChildren(el("option", { value: "", textContent: "— Selecionar vaga do Radar / Pipeline —" }));
+    sel.replaceChildren(el("option", { value: "", textContent: "- Selecionar vaga do Radar / Pipeline -" }));
     const combined = [
-      ...state.pipeline.map((p) => ({ company: p.company, title: p.title, cv: p.cv || "AI_Strategist_SE", tag: "CRM" })),
-      ...(state.radar.jobs || []).slice(0, 20).map((j) => ({ company: j.company, title: j.title, cv: j.cv || "AI_Strategist_SE", tag: `Score ${j.score}` })),
+      ...state.pipeline.map((p) => ({ company: p.company || "", title: p.title || "", cv: p.cv || "AI_Strategist_SE", tag: "CRM" })),
+      ...(state.radar.jobs || []).slice(0, 20).map((j) => ({ company: j.company || "", title: j.title || "", cv: j.cv || "AI_Strategist_SE", tag: `Score ${j.score ?? 0}` })),
     ];
-    combined.forEach((item, idx) => {
+    combined.forEach((item) => {
       sel.appendChild(
         el("option", {
           value: JSON.stringify({ company: item.company, title: item.title, cv: item.cv }),
-          textContent: `[${item.tag}] ${item.company} — ${item.title.slice(0, 52)}`,
+          textContent: `[${item.tag}] ${item.company} - ${(item.title || "").slice(0, 52)}`,
         })
       );
     });
@@ -1189,7 +1385,7 @@ Requirements:
     if (feed.querySelector(".empty")) feed.replaceChildren();
     const labelMap = {
       interviewer: isScorecard ? "EXECUTIVE SCORECARD • GEMINI AI" : "ENTREVISTADOR • GEMINI AI",
-      candidate: "VOCÊ (GUILHERME)",
+      candidate: candidateDisplayLabel(),
     };
     const cls = isScorecard ? "chat-msg scorecard" : `chat-msg ${role}`;
     const bodyNode = isScorecard ? renderFormattedMarkdown(text) : el("span", { className: "chat-body-text", textContent: text });
@@ -1228,32 +1424,36 @@ Requirements:
     const startBtn = document.getElementById("btn-iv-start");
     const scoreBtn = document.getElementById("btn-iv-scorecard");
     const micBtn = document.getElementById("btn-iv-mic");
+    const ivInput = document.getElementById("iv-input");
     sendBtn.disabled = true;
     startBtn.disabled = true;
     scoreBtn.disabled = true;
     micBtn.disabled = true;
+    ivInput.disabled = true;
+    cancelInterviewRecording();
     stopNeuralAudio();
 
     let pendingCandidateBubble = null;
     let pendingHistoryIdx = -1;
     if (action === "start") {
       state.interview.history = [];
-      state.interview.active = true;
+      state.interview.active = false;
       document.getElementById("btn-iv-export").disabled = true;
       document.getElementById("iv-chat-feed").replaceChildren(
         el("div", { className: "empty", textContent: "Conectando ao Gemini + Neural TTS 3.8..." })
       );
-      document.getElementById("iv-arena-title").textContent = `${company} — ${role}`;
+      document.getElementById("iv-arena-title").textContent = `${company} - ${role}`;
       document.getElementById("iv-arena-sub").textContent = `Gemini 3.5 Flash-Lite + Neural TTS 3.8 • Voz ${voice} • ${lang}`;
     } else if (action === "reply") {
       const durTag = audioPayload && audioPayload.duration ? ` (${audioPayload.duration})` : "";
       if (audioPayload) {
         pendingHistoryIdx = state.interview.history.length;
         state.interview.history.push({ role: "candidate", text: `[Áudio multimodal${durTag}]` });
-        pendingCandidateBubble = appendChatBubble("candidate", `Áudio multimodal enviado${durTag} — transcrevendo e analisando...`);
+        pendingCandidateBubble = appendChatBubble("candidate", `Áudio multimodal enviado${durTag} - transcrevendo e analisando...`);
       } else if (candidateText) {
+        pendingHistoryIdx = state.interview.history.length;
         state.interview.history.push({ role: "candidate", text: candidateText });
-        appendChatBubble("candidate", candidateText);
+        pendingCandidateBubble = appendChatBubble("candidate", candidateText);
       }
     }
 
@@ -1277,7 +1477,7 @@ Requirements:
         reqBody.audio_mime = audioPayload.mime;
       }
 
-      const res = await apiPost("/api/interview", reqBody);
+      const res = await apiPost("/api/interview", reqBody, 95000);
       const reply = res.reply || "";
       if (res.transcript && pendingCandidateBubble) {
         const durTag = audioPayload && audioPayload.duration ? ` [${audioPayload.duration}]` : "";
@@ -1289,22 +1489,55 @@ Requirements:
       }
       state.interview.history.push({ role: "interviewer", text: reply });
       const isCard = action === "scorecard";
+      state.interview.active = !isCard;
       if (res.model) {
         document.getElementById("iv-arena-sub").textContent = `${res.model} + Neural TTS 3.8 • Voz ${voice} • ${lang}`;
       }
       appendChatBubble("interviewer", reply, isCard, res.audio || null);
       if (!isCard && res.audio) playNeuralAudio(res.audio);
       document.getElementById("btn-iv-export").disabled = state.interview.history.length === 0;
-      document.getElementById("iv-input").disabled = isCard;
+      ivInput.disabled = isCard;
       micBtn.disabled = isCard;
       sendBtn.disabled = isCard;
       scoreBtn.disabled = isCard;
-      if (!isCard) document.getElementById("iv-input").focus();
+      if (!isCard) ivInput.focus();
     } catch (err) {
       toast(err.message);
+      if (pendingHistoryIdx >= 0 && state.interview.history[pendingHistoryIdx]) {
+        state.interview.history.splice(pendingHistoryIdx, 1);
+      }
+      if (action === "start") {
+        state.interview.active = false;
+        document.getElementById("iv-chat-feed").replaceChildren(
+          el("div", { className: "empty", textContent: `Falha ao iniciar entrevista: ${err.message}` })
+        );
+        document.getElementById("iv-arena-sub").textContent = "Selecione a vaga, o idioma e clique em Iniciar Entrevista";
+      } else if (pendingCandidateBubble && audioPayload) {
+        const bodySpan = pendingCandidateBubble.querySelector(".chat-body-text");
+        if (bodySpan) {
+          bodySpan.textContent = `Falha ao processar áudio: ${err.message}`;
+        }
+        const retryWrap = el("div", { className: "mt-16" }, [
+          el("button", {
+            type: "button",
+            className: "btn btn-primary btn-xs",
+            textContent: "Reenviar áudio sem gravar de novo",
+            onClick: () => {
+              pendingCandidateBubble.remove();
+              runInterviewTurn("reply", "", audioPayload);
+            },
+          }),
+        ]);
+        pendingCandidateBubble.appendChild(retryWrap);
+      } else if (pendingCandidateBubble && candidateText) {
+        pendingCandidateBubble.remove();
+        if (!ivInput.value) ivInput.value = candidateText;
+      }
+      ivInput.disabled = !state.interview.active;
       sendBtn.disabled = !state.interview.active;
       micBtn.disabled = !state.interview.active;
       scoreBtn.disabled = !state.interview.active;
+      document.getElementById("btn-iv-export").disabled = state.interview.history.length === 0;
     } finally {
       startBtn.disabled = false;
       sendBtn.textContent = sendLblPrev;
@@ -1313,6 +1546,8 @@ Requirements:
 
   async function exportInterviewTranscript() {
     if (!state.interview.history.length) return;
+    const btn = document.getElementById("btn-iv-export");
+    if (btn) btn.disabled = true;
     try {
       const res = await apiPost("/api/interview/export", {
         company: document.getElementById("iv-company").value.trim() || "Company",
@@ -1327,10 +1562,12 @@ Requirements:
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast(`Transcript salvo em dashboard/interviews/${res.filename}`, { ok: true });
     } catch (err) {
       toast(err.message);
+    } finally {
+      if (btn) btn.disabled = state.interview.history.length === 0;
     }
   }
 
@@ -1345,24 +1582,37 @@ Requirements:
     const micLbl = document.getElementById("iv-mic-label");
 
     if (state.interview.recording && state.interview.recorder) {
-      state.interview.recorder.stop();
+      try {
+        if (state.interview.recorder.state !== "inactive") state.interview.recorder.stop();
+      } catch (_) {}
       return;
     }
+    if (state.interview.starting) return;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast("Microfone indisponível neste navegador.");
       return;
     }
 
+    state.interview.starting = true;
+    state.interview.cancelled = false;
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : "audio/mp4";
-      const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = pickAudioMimeType();
+      const recOpts = preferredMime
+        ? { mimeType: preferredMime, audioBitsPerSecond: 32000 }
+        : { audioBitsPerSecond: 32000 };
+      let rec;
+      try {
+        rec = new MediaRecorder(stream, recOpts);
+      } catch (_) {
+        rec = new MediaRecorder(stream);
+      }
+      const actualMime = rec.mimeType || preferredMime || "audio/webm";
+
       state.interview.chunks = [];
+      state.interview.stream = stream;
       state.interview.recorder = rec;
       state.interview.recording = true;
       state.interview.recSec = 0;
@@ -1381,32 +1631,77 @@ Requirements:
         if (e.data && e.data.size > 0) state.interview.chunks.push(e.data);
       };
 
+      rec.onerror = () => {
+        if (state.interview.recTimer) {
+          window.clearInterval(state.interview.recTimer);
+          state.interview.recTimer = null;
+        }
+        state.interview.recording = false;
+        state.interview.recorder = null;
+        state.interview.stream = null;
+        micBtn.classList.remove("recording", "recording-warn");
+        micLbl.textContent = "Gravar Voz";
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+        toast("Erro ao gravar áudio no navegador.");
+      };
+
       rec.onstop = () => {
         if (state.interview.recTimer) {
           window.clearInterval(state.interview.recTimer);
           state.interview.recTimer = null;
         }
         const durStr = fmtSec(state.interview.recSec);
+        const wasCancelled = state.interview.cancelled;
+        state.interview.cancelled = false;
         state.interview.recording = false;
+        state.interview.recorder = null;
+        state.interview.stream = null;
         micBtn.classList.remove("recording", "recording-warn");
         micLbl.textContent = "Gravar Voz";
-        stream.getTracks().forEach((t) => t.stop());
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+        if (wasCancelled) return;
 
-        const blob = new Blob(state.interview.chunks, { type: mimeType });
+        const finalMime = rec.mimeType || actualMime || "audio/webm";
+        const blob = new Blob(state.interview.chunks, { type: finalMime });
+        if (!blob || blob.size < 200) {
+          toast("Áudio muito curto ou vazio. Fale por pelo menos 2 segundos.");
+          return;
+        }
         const reader = new FileReader();
         reader.onloadend = () => {
           const dataUrl = String(reader.result || "");
           const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
           if (b64) {
-            runInterviewTurn("reply", "", { data: b64, mime: mimeType.split(";")[0], duration: durStr });
+            runInterviewTurn("reply", "", { data: b64, mime: finalMime.split(";")[0], duration: durStr });
+          } else {
+            toast("Não foi possível ler o áudio gravado.");
           }
+        };
+        reader.onerror = () => {
+          toast("Não foi possível ler o áudio gravado.");
         };
         reader.readAsDataURL(blob);
       };
 
       rec.start(1000);
     } catch (_) {
-      toast("Permissão de microfone negada. Libere o microfone no cadeado da URL.");
+      if (stream) {
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+      }
+      state.interview.recording = false;
+      state.interview.recorder = null;
+      state.interview.stream = null;
+      micBtn.classList.remove("recording", "recording-warn");
+      micLbl.textContent = "Gravar Voz";
+      toast("Permissão de microfone negada ou formato de áudio não suportado.");
+    } finally {
+      state.interview.starting = false;
     }
   }
 
@@ -1427,14 +1722,20 @@ Requirements:
         className: "status-mini",
         "aria-label": "Status do contato",
         onChange: async (e) => {
+          const selectEl = e.currentTarget;
+          const prevStatus = c.status;
+          selectEl.disabled = true;
           try {
-            const res = await apiPost("/api/contacts/upsert", { ...c, status: e.target.value });
+            const res = await apiPost("/api/contacts/upsert", { ...c, status: selectEl.value });
             state.contacts = res.items || state.contacts;
             renderMetrics();
             renderContacts();
-            toast(`${c.name} → ${e.target.value}`, { ok: true });
+            toast(`${c.name} -> ${selectEl.value}`, { ok: true });
           } catch (err) {
+            selectEl.value = prevStatus;
             toast(err.message);
+          } finally {
+            selectEl.disabled = false;
           }
         },
       });
@@ -1468,7 +1769,9 @@ Requirements:
                 type: "button",
                 className: "btn btn-glass btn-xs",
                 textContent: "Remover",
-                onClick: async () => {
+                onClick: async (e) => {
+                  const btn = e.currentTarget;
+                  btn.disabled = true;
                   try {
                     const res = await apiPost("/api/contacts/delete", { id: c.id });
                     state.contacts = res.items || [];
@@ -1477,6 +1780,8 @@ Requirements:
                     toast("Contato removido.");
                   } catch (err) {
                     toast(err.message);
+                  } finally {
+                    btn.disabled = false;
                   }
                 },
               }),
@@ -1504,46 +1809,70 @@ Requirements:
     return "R$ " + Math.round(n).toLocaleString("pt-BR");
   }
 
+  function safeNum(id, fallback = 0, min = 0, max = Infinity) {
+    const node = document.getElementById(id);
+    const raw = node ? String(node.value).trim() : "";
+    if (raw === "") return fallback;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
   function computeOfferComparison() {
-    const base = Number(document.getElementById("clt-base").value || 0);
-    const bonusPct = Number(document.getElementById("clt-bonus").value || 0) / 100;
-    const ben = Number(document.getElementById("clt-ben").value || 0);
-    const rsu = Number(document.getElementById("clt-rsu").value || 0);
+    const base = safeNum("clt-base", 0, 0);
+    const bonusPct = safeNum("clt-bonus", 0, 0, 500) / 100;
+    const ben = safeNum("clt-ben", 0, 0);
+    const rsu = safeNum("clt-rsu", 0, 0);
 
-    // Approx BR CLT net (INSS cap ~951 + IRRF progressive 27.5% - 896)
-    const inss = Math.min(951, base * 0.14);
-    const irrf = Math.max(0, (base - inss) * 0.275 - 896);
-    const cltNetMonthly = Math.max(0, base - inss - irrf) + ben;
-    const cltAnnualTc = base * 13.33 + base * 12 * 0.08 + base * 12 * bonusPct + ben * 12 + rsu;
+    // Progressive BR CLT net (INSS cap ~951.63 + progressive IRRF table)
+    const inss = Math.min(951.63, base * 0.14);
+    const irBase = Math.max(0, base - inss);
+    let irrf = 0;
+    if (irBase > 4664.68) irrf = irBase * 0.275 - 896.0;
+    else if (irBase > 3751.05) irrf = irBase * 0.225 - 662.77;
+    else if (irBase > 2826.65) irrf = irBase * 0.15 - 381.44;
+    else if (irBase > 2259.2) irrf = irBase * 0.075 - 169.44;
+    irrf = Math.max(0, irrf);
+    const netSalaryOnly = Math.max(0, base - inss - irrf);
+    const cltNetMonthly = netSalaryOnly + ben;
+    const cltNetAnnualTc = netSalaryOnly * 13.33 + base * 12 * 0.08 + base * 12 * bonusPct * 0.725 + ben * 12 + rsu * 0.725;
 
-    const usd = Number(document.getElementById("pj-usd").value || 0);
-    const fx = Number(document.getElementById("pj-fx").value || 5.75);
-    const tax = Number(document.getElementById("pj-tax").value || 8) / 100;
-    const pjBonusUsd = Number(document.getElementById("pj-bonus").value || 0);
+    const usd = safeNum("pj-usd", 0, 0);
+    const fx = safeNum("pj-fx", 5.75, 0.01, 100);
+    const tax = safeNum("pj-tax", 8, 0, 95) / 100;
+    const pjBonusUsd = safeNum("pj-bonus", 0, 0);
 
     const pjGrossMonth = usd * fx;
     const pjNetMonthly = pjGrossMonth * (1 - tax);
     const pjAnnualTc = (pjGrossMonth * 12 + pjBonusUsd * fx) * (1 - tax);
 
     document.getElementById("out-clt-net").textContent = fmtBRL(cltNetMonthly) + "/mês";
-    document.getElementById("out-clt-tc").textContent = fmtBRL(cltAnnualTc) + "/ano";
+    document.getElementById("out-clt-tc").textContent = fmtBRL(cltNetAnnualTc) + "/ano líq.";
     document.getElementById("out-pj-net").textContent = fmtBRL(pjNetMonthly) + "/mês";
-    document.getElementById("out-pj-tc").textContent = fmtBRL(pjAnnualTc) + "/ano";
+    document.getElementById("out-pj-tc").textContent = fmtBRL(pjAnnualTc) + "/ano líq.";
+
+    const verdict = document.getElementById("offer-verdict");
+    if (cltNetAnnualTc <= 0 && pjAnnualTc <= 0) {
+      verdict.textContent = "Informe os valores da oferta CLT e/ou Remote USD (PJ) acima para comparar líquido mensal e pacote anual.";
+      return;
+    }
 
     const diffNet = pjNetMonthly - cltNetMonthly;
-    const diffYear = pjAnnualTc - cltAnnualTc;
-    const verdict = document.getElementById("offer-verdict");
-    if (diffNet >= 0) {
-      verdict.textContent = `Remote USD/PJ paga +${fmtBRL(diffNet)}/mês líquido a mais (${diffYear >= 0 ? "+" : ""}${fmtBRL(diffYear)}/ano em TC). Piso de contraproposta CLT equivalente: ${fmtBRL(pjNetMonthly * 1.28)}/mês bruto.`;
+    const diffYear = pjAnnualTc - cltNetAnnualTc;
+    const netSign = diffNet >= 0 ? `+${fmtBRL(diffNet)}` : `-${fmtBRL(Math.abs(diffNet))}`;
+    if (diffYear >= 0) {
+      verdict.textContent = `Remote USD/PJ vence no pacote anual líquido por +${fmtBRL(diffYear)}/ano (${netSign}/mês líquido vs CLT com 13º, férias e FGTS). Piso de contraproposta CLT equivalente: ${fmtBRL(pjNetMonthly * 1.38)}/mês bruto.`;
     } else {
-      verdict.textContent = `CLT Brasil paga +${fmtBRL(Math.abs(diffNet))}/mês líquido a mais (${fmtBRL(Math.abs(diffYear))}/ano em TC considerando 13º, férias, FGTS e benefícios).`;
+      const cltDiffNet = cltNetMonthly - pjNetMonthly;
+      const cltNetLabel = cltDiffNet >= 0 ? `+${fmtBRL(cltDiffNet)}/mês líquido a mais no CLT` : `PJ paga +${fmtBRL(Math.abs(cltDiffNet))}/mês no caixa, mas CLT supera no ano`;
+      verdict.textContent = `CLT Brasil vence no pacote anual líquido por +${fmtBRL(Math.abs(diffYear))}/ano (${cltNetLabel}, somando 13º, férias, FGTS, benefícios e RSU).`;
     }
   }
 
   /* PROFILE STUDIO + LANGUAGE LAB */
   const LANG_PROMPTS = {
     "en-US": [
-      "Pitch your 9+ years in the Google ecosystem and explain how you bridge C-level strategy with hands-on AI deployment in 60 seconds.",
+      "Pitch your core experience and explain how you connect executive strategy with measurable delivery in 60 seconds.",
       "A Fortune 500 CFO asks why they should invest in an agentic AI PoC right now instead of waiting 12 months. How do you respond?",
       "Walk through a real operational bottleneck you automated using AI workflows and how you measured ROI for leadership.",
     ],
@@ -1590,7 +1919,7 @@ Requirements:
         ]),
       ]),
       el("div", { className: "mt-16" }, [
-        el("div", { className: "drawer-section-title", textContent: "SCORECARD POR KPI (0–100)" }),
+        el("div", { className: "drawer-section-title", textContent: "SCORECARD POR KPI (0-100)" }),
         renderKpiBars(audit.kpis),
       ]),
       el("div", { className: "mt-16" }, [
@@ -1630,12 +1959,12 @@ Requirements:
       el("div", { className: "drawer-score-hero" }, [
         buildScoreRing(score, 74, 5.5),
         el("div", {}, [
-          el("span", { className: "modal-kicker", textContent: `NÍVEL CEFR: ${res.cefr || "—"}` }),
+          el("span", { className: "modal-kicker", textContent: `NÍVEL CEFR: ${res.cefr || "-"}` }),
           el("div", { className: "drawer-hero-title", textContent: res.interview_readiness || "Avaliação Concluída" }),
         ]),
       ]),
       el("div", { className: "mt-16" }, [
-        el("div", { className: "drawer-section-title", textContent: "KPIs DE FLUÊNCIA (0–100)" }),
+        el("div", { className: "drawer-section-title", textContent: "KPIs DE FLUÊNCIA (0-100)" }),
         renderKpiBars(res.kpis),
       ]),
       res.transcript
@@ -1652,13 +1981,23 @@ Requirements:
   }
 
   async function runLanguageEval(textInput = "", audioPayload = null) {
+    const cleanText = String(textInput || "").trim();
+    if (!audioPayload && cleanText.length < 15) {
+      toast("Escreva pelo menos 15 caracteres ou grave sua voz acima.");
+      return;
+    }
+    if (!audioPayload) cancelLangRecording();
     const out = document.getElementById("language-output");
+    const micBtn = document.getElementById("btn-lg-mic");
+    const evalBtn = document.getElementById("btn-lg-eval-text");
+    if (micBtn) micBtn.disabled = true;
+    if (evalBtn) evalBtn.disabled = true;
     out.replaceChildren(el("div", { className: "empty", textContent: "Avaliando pronúncia, vocabulário e fluência na Gemini..." }));
     try {
       const body = {
         lang: document.getElementById("lg-lang").value,
         topic: document.getElementById("lg-topic").textContent,
-        text: textInput,
+        text: cleanText,
       };
       if (audioPayload) {
         body.audio_b64 = audioPayload.data;
@@ -1670,6 +2009,9 @@ Requirements:
     } catch (err) {
       out.replaceChildren(el("div", { className: "empty", textContent: err.message }));
       toast(err.message);
+    } finally {
+      if (micBtn) micBtn.disabled = false;
+      if (evalBtn) evalBtn.disabled = false;
     }
   }
 
@@ -1677,22 +2019,35 @@ Requirements:
     const btn = document.getElementById("btn-lg-mic");
     const lbl = document.getElementById("lg-mic-label");
     if (state.langTest.recording && state.langTest.recorder) {
-      state.langTest.recorder.stop();
+      try {
+        if (state.langTest.recorder.state !== "inactive") state.langTest.recorder.stop();
+      } catch (_) {}
       return;
     }
+    if (state.langTest.starting) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast("Microfone indisponível neste navegador.");
       return;
     }
+    state.langTest.starting = true;
+    state.langTest.cancelled = false;
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : "audio/mp4";
-      const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = pickAudioMimeType();
+      const recOpts = preferredMime
+        ? { mimeType: preferredMime, audioBitsPerSecond: 32000 }
+        : { audioBitsPerSecond: 32000 };
+      let rec;
+      try {
+        rec = new MediaRecorder(stream, recOpts);
+      } catch (_) {
+        rec = new MediaRecorder(stream);
+      }
+      const actualMime = rec.mimeType || preferredMime || "audio/webm";
+
       state.langTest.chunks = [];
+      state.langTest.stream = stream;
       state.langTest.recorder = rec;
       state.langTest.recording = true;
       state.langTest.sec = 0;
@@ -1705,27 +2060,71 @@ Requirements:
       rec.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) state.langTest.chunks.push(e.data);
       };
-      rec.onstop = () => {
+      rec.onerror = () => {
         if (state.langTest.timer) {
           window.clearInterval(state.langTest.timer);
           state.langTest.timer = null;
         }
         state.langTest.recording = false;
+        state.langTest.recorder = null;
+        state.langTest.stream = null;
         btn.classList.remove("recording");
         lbl.textContent = "Gravar Teste de Voz";
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(state.langTest.chunks, { type: mimeType });
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+        toast("Erro ao gravar áudio no navegador.");
+      };
+      rec.onstop = () => {
+        if (state.langTest.timer) {
+          window.clearInterval(state.langTest.timer);
+          state.langTest.timer = null;
+        }
+        const wasCancelled = state.langTest.cancelled;
+        state.langTest.cancelled = false;
+        state.langTest.recording = false;
+        state.langTest.recorder = null;
+        state.langTest.stream = null;
+        btn.classList.remove("recording");
+        lbl.textContent = "Gravar Teste de Voz";
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+        if (wasCancelled) return;
+
+        const finalMime = rec.mimeType || actualMime || "audio/webm";
+        const blob = new Blob(state.langTest.chunks, { type: finalMime });
+        if (!blob || blob.size < 200) {
+          toast("Áudio muito curto ou vazio.");
+          return;
+        }
         const reader = new FileReader();
         reader.onloadend = () => {
           const dataUrl = String(reader.result || "");
           const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
-          if (b64) runLanguageEval("", { data: b64, mime: mimeType.split(";")[0] });
+          if (b64) runLanguageEval("", { data: b64, mime: finalMime.split(";")[0] });
+          else toast("Não foi possível ler o áudio.");
+        };
+        reader.onerror = () => {
+          toast("Não foi possível ler o áudio.");
         };
         reader.readAsDataURL(blob);
       };
       rec.start(1000);
     } catch (_) {
-      toast("Permissão de microfone negada.");
+      if (stream) {
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {}
+      }
+      state.langTest.recording = false;
+      state.langTest.recorder = null;
+      state.langTest.stream = null;
+      btn.classList.remove("recording");
+      lbl.textContent = "Gravar Teste de Voz";
+      toast("Permissão de microfone negada ou formato de áudio não suportado.");
+    } finally {
+      state.langTest.starting = false;
     }
   }
 
@@ -1734,23 +2133,30 @@ Requirements:
     if (!text) return;
     const feed = document.getElementById("adv-chat-feed");
     const btn = document.getElementById("btn-adv-send");
+    const inp = document.getElementById("adv-input");
+    const promptBtns = document.querySelectorAll("[data-adv-prompt]");
+    if (btn && btn.disabled) return;
+    const myEpoch = state.advisorEpoch;
     if (feed.querySelector(".empty")) feed.replaceChildren();
 
-    feed.appendChild(
-      el("div", { className: "chat-msg candidate" }, [
-        el("span", { className: "chat-role-label", textContent: "VOCÊ (GUILHERME)" }),
-        el("span", { textContent: text }),
-      ])
-    );
+    const userBubble = el("div", { className: "chat-msg candidate" }, [
+      el("span", { className: "chat-role-label", textContent: candidateDisplayLabel() }),
+      el("span", { textContent: text }),
+    ]);
+    feed.appendChild(userBubble);
     feed.scrollTop = feed.scrollHeight;
+
     btn.disabled = true;
     btn.textContent = "Pensando...";
+    if (inp) inp.disabled = true;
+    promptBtns.forEach((b) => { b.disabled = true; });
 
     try {
       const res = await apiPost("/api/advisor", {
         message: text,
         history: state.advisorHistory,
       });
+      if (myEpoch !== state.advisorEpoch) return;
       const reply = res.reply || "";
       state.advisorHistory.push({ role: "user", text });
       state.advisorHistory.push({ role: "advisor", text: reply });
@@ -1762,10 +2168,16 @@ Requirements:
       );
       feed.scrollTop = feed.scrollHeight;
     } catch (err) {
-      toast(err.message);
+      if (myEpoch === state.advisorEpoch) {
+        userBubble.remove();
+        if (inp && !inp.value) inp.value = text;
+        toast(err.message);
+      }
     } finally {
       btn.disabled = false;
       btn.textContent = "Enviar";
+      if (inp) inp.disabled = false;
+      promptBtns.forEach((b) => { b.disabled = false; });
     }
   }
 
@@ -1774,13 +2186,12 @@ Requirements:
     const tag = (prof.brand_tag || "HEADHUNTER").toUpperCase();
     const bn = document.getElementById("brand-name");
     if (bn) bn.textContent = tag;
-    document.title = `${tag} // Headhunter OS`;
   }
 
   function openSetupSplash(prof) {
     const p = prof || state.profile || {};
-    document.getElementById("su-name").value = p.name && p.name !== "Alex Silva" ? p.name : "";
-    document.getElementById("su-location").value = p.location || "São Paulo, Brazil";
+    document.getElementById("su-name").value = p.name || "";
+    document.getElementById("su-location").value = p.location || "";
     document.getElementById("su-headline").value = p.headline || "";
     document.getElementById("su-linkedin").value = p.linkedin_url || "";
     document.getElementById("su-roles").value = (p.target_roles || []).join(", ");
@@ -1796,6 +2207,8 @@ Requirements:
     document.getElementById("t-company").value = company;
     document.getElementById("t-role").value = role;
     document.getElementById("t-track").value = track;
+    const langSel = document.getElementById("t-lang");
+    if (langSel) langSel.value = "en";
     document.getElementById("t-headline").value = "";
     document.getElementById("t-skills").value = extraSkills;
     const box = document.getElementById("tailor-result");
@@ -1853,8 +2266,14 @@ Requirements:
 
   function bindEvents() {
     initTheme();
+    window.addEventListener("beforeunload", () => {
+      stopNeuralAudio();
+      cancelInterviewRecording();
+      cancelLangRecording();
+    });
+
     // Sidebar nav
-    document.querySelectorAll(".nav-item").forEach((btn) => {
+    document.querySelectorAll(".nav-item[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
     });
 
@@ -1890,10 +2309,22 @@ Requirements:
         e.preventDefault();
         openCmdPalette();
       } else if (e.key === "Escape") {
+        hideScorePopover();
         closeCmdPalette();
         closeJobDrawer();
-        document.getElementById("modal-tailor").classList.add("hidden");
-        document.getElementById("modal-app").classList.add("hidden");
+        ["modal-tailor", "modal-app", "modal-contact", "splash-backdrop"].forEach((id) => {
+          const node = document.getElementById(id);
+          if (node) node.classList.add("hidden");
+        });
+      }
+    });
+
+    ["modal-tailor", "modal-app", "modal-contact", "splash-backdrop"].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node) {
+        node.addEventListener("click", (e) => {
+          if (e.target === e.currentTarget) node.classList.add("hidden");
+        });
       }
     });
 
@@ -1909,6 +2340,7 @@ Requirements:
     document.querySelectorAll("#geo-pills .seg-btn").forEach((b) => {
       b.addEventListener("click", () => {
         state.filters.geo = b.getAttribute("data-geo");
+        if (state.filters.geo === "all") state.filters.tier = "all";
         document.querySelectorAll("#geo-pills .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
         renderRadar();
       });
@@ -2013,13 +2445,17 @@ Requirements:
       label.textContent = "Varrendo ATS...";
       spin.classList.add("spin");
       try {
-        const res = await apiPost("/api/radar/run");
+        const res = await apiPost("/api/radar/run", {}, 120000);
         if (res.radar) {
           state.radar = res.radar;
           await refreshAnalytics();
           renderMetrics();
           renderRadar();
-          toast(`Varredura concluída: ${res.radar.stats.total} vagas (${res.radar.stats.new} novas).`, { ok: true });
+          populateInterviewPicker();
+          const stats = res.radar?.stats || {};
+          const totalCount = stats.total ?? (res.radar.jobs || []).length;
+          const newCount = stats.new ?? (res.radar.jobs || []).filter((j) => j.is_new).length;
+          toast(`Varredura concluída: ${totalCount} vagas (${newCount} novas).`, { ok: true });
         }
       } catch (err) {
         toast(err.message);
@@ -2047,6 +2483,8 @@ Requirements:
     );
     document.getElementById("form-contact").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         const res = await apiPost("/api/contacts/upsert", {
           id: document.getElementById("c-id").value,
@@ -2066,6 +2504,8 @@ Requirements:
         toast("Contato salvo no Referrals CRM!", { ok: true });
       } catch (err) {
         toast(err.message);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -2097,7 +2537,7 @@ Requirements:
       document.getElementById(id).addEventListener("input", computeOfferComparison);
     });
     document.getElementById("btn-copy-counter").addEventListener("click", async () => {
-      const script = "Thank you so much for the offer — I'm genuinely excited about the team and scope. Based on my 9+ years in the Google ecosystem leading enterprise AI & C-level engagements and competing opportunities I'm evaluating, would there be flexibility to bring the total package closer to [Target Comp] (via base or sign-on/equity)? If we can align there, I'm ready to sign immediately.";
+      const script = "Thank you so much for the offer - I'm genuinely excited about the team and scope. Based on my track record of delivering high-impact outcomes and competing opportunities I'm evaluating, would there be flexibility to bring the total package closer to [Target Comp] (via base or sign-on/equity)? If we can align there, I'm ready to sign immediately.";
       try {
         await navigator.clipboard.writeText(script);
         toast("Roteiro de contraproposta executiva copiado!", { ok: true });
@@ -2105,13 +2545,17 @@ Requirements:
     });
 
     // Profile Studio events
-    document.getElementById("btn-pf-load").addEventListener("click", async () => {
+    document.getElementById("btn-pf-load").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
       try {
         const res = await apiGet("/api/profile/current");
         document.getElementById("pf-text").value = res.text || "";
         toast("Seu LinkedIn atual foi carregado!", { ok: true });
       } catch (err) {
         toast(err.message);
+      } finally {
+        btn.disabled = false;
       }
     });
     document.getElementById("form-profile").addEventListener("submit", async (e) => {
@@ -2134,7 +2578,7 @@ Requirements:
         toast(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Auditar & Otimizar (0–100)";
+        btn.textContent = "Auditar & Otimizar (0-100)";
       }
     });
 
@@ -2145,8 +2589,10 @@ Requirements:
     });
     document.getElementById("btn-lg-prompt").addEventListener("click", () => {
       const list = LANG_PROMPTS[document.getElementById("lg-lang").value] || LANG_PROMPTS["en-US"];
-      const pick = list[Math.floor(Math.random() * list.length)];
-      document.getElementById("lg-topic").textContent = pick;
+      const topicEl = document.getElementById("lg-topic");
+      const curIdx = list.indexOf(topicEl.textContent);
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % list.length : 0;
+      topicEl.textContent = list[nextIdx];
     });
     document.getElementById("btn-lg-mic").addEventListener("click", toggleLangRecording);
     document.getElementById("btn-lg-eval-text").addEventListener("click", () => {
@@ -2158,6 +2604,7 @@ Requirements:
       btn.addEventListener("click", () => sendAdvisorMessage(btn.getAttribute("data-adv-prompt")));
     });
     document.getElementById("btn-adv-clear").addEventListener("click", () => {
+      state.advisorEpoch += 1;
       state.advisorHistory = [];
       document.getElementById("adv-chat-feed").replaceChildren(
         el("div", { className: "empty", textContent: "Chat limpo. Mande sua próxima dúvida estratégica." })
@@ -2231,6 +2678,7 @@ Requirements:
           company: document.getElementById("t-company").value,
           role: document.getElementById("t-role").value,
           track: document.getElementById("t-track").value,
+          lang: document.getElementById("t-lang") ? document.getElementById("t-lang").value : "en",
           headline: document.getElementById("t-headline").value,
           extra_skills: document.getElementById("t-skills").value,
         });
@@ -2240,16 +2688,19 @@ Requirements:
           renderResumes();
         }
         const box = document.getElementById("tailor-result");
-        box.replaceChildren(
-          el("span", { textContent: res.check || "PDF gerado com sucesso" }),
-          el("a", {
-            className: "btn btn-glass btn-xs",
-            href: `/api/pdf?scope=tailored&name=${encodeURIComponent(res.pdf_name)}`,
-            target: "_blank",
-            rel: "noopener noreferrer",
-            textContent: "Abrir PDF",
-          })
-        );
+        const tailorChildren = [el("span", { textContent: res.check || "PDF gerado com sucesso" })];
+        if (res.pdf_name) {
+          tailorChildren.push(
+            el("a", {
+              className: "btn btn-glass btn-xs",
+              href: `/api/pdf?scope=tailored&name=${encodeURIComponent(res.pdf_name)}`,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              textContent: "Abrir PDF",
+            })
+          );
+        }
+        box.replaceChildren(...tailorChildren);
         box.classList.remove("hidden");
         toast("CV sob medida gerado!", { ok: true });
       } catch (err) {
@@ -2269,6 +2720,8 @@ Requirements:
     );
     document.getElementById("form-app").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         const res = await apiPost("/api/pipeline/upsert", {
           id: document.getElementById("a-id").value,
@@ -2288,10 +2741,13 @@ Requirements:
         renderMetrics();
         renderRadar();
         renderPipeline();
+        populateInterviewPicker();
         document.getElementById("modal-app").classList.add("hidden");
         toast("Candidatura salva no Pipeline.", { ok: true });
       } catch (err) {
         toast(err.message);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
