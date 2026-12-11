@@ -1123,6 +1123,79 @@ def is_safe_public_url(url: str) -> bool:
     return True
 
 
+def _html_to_clean_lines(raw_html: str, min_len: int = 12) -> str:
+    spaced = re.sub(r"</(?:p|li|h[1-6]|div|section|article|tr)[^>]*>|<br\s*/?>", "\n", raw_html or "", flags=re.I)
+    text = html_lib.unescape(re.sub(r"<[^>]+>", " ", spaced))
+    lines = [re.sub(r"\s+", " ", ln).strip() for ln in text.splitlines() if len(ln.strip()) >= min_len]
+    return strip_ai_dashes("\n".join(lines)[:16000])
+
+
+def _extract_structured_jd(raw: str, host: str):
+    for blk in re.findall(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', raw, re.S | re.I):
+        payload_txt = blk.strip()
+        if not payload_txt:
+            continue
+        parsed_ld = None
+        for candidate in (payload_txt, html_lib.unescape(payload_txt)):
+            try:
+                parsed_ld = json.loads(candidate)
+                break
+            except Exception:
+                continue
+        if parsed_ld is None:
+            continue
+        nodes = parsed_ld if isinstance(parsed_ld, list) else [parsed_ld]
+        expanded = []
+        for item in nodes:
+            if isinstance(item, dict):
+                if isinstance(item.get("@graph"), list):
+                    expanded.extend(g for g in item["@graph"] if isinstance(g, dict))
+                expanded.append(item)
+        for obj in expanded:
+            types = obj.get("@type")
+            type_list = [str(t).lower() for t in (types if isinstance(types, list) else [types]) if t]
+            if not any("jobposting" in t for t in type_list):
+                continue
+            g_role = strip_ai_dashes(str(obj.get("title") or obj.get("name") or "")).strip()[:140]
+            org = obj.get("hiringOrganization")
+            g_co = ""
+            if isinstance(org, dict):
+                g_co = str(org.get("name") or "").strip()
+            elif isinstance(org, str):
+                g_co = org.strip()
+            parts = []
+            for key in ("description", "responsibilities", "qualifications", "skills"):
+                val = obj.get(key)
+                if isinstance(val, str) and val.strip():
+                    parts.append(_html_to_clean_lines(val, min_len=8))
+            jd_body = strip_ai_dashes("\n\n".join(p for p in parts if p)).strip()
+            if len(jd_body) >= 80:
+                return (strip_ai_dashes(g_co)[:100] or "Target Company"), g_role, jd_body[:16000]
+
+    if host == "gupy.io" or host.endswith(".gupy.io"):
+        m_next = re.search(r'id="__NEXT_DATA__"[^>]*>(.*?)</script>', raw, re.S)
+        if m_next:
+            try:
+                nd = json.loads(m_next.group(1))
+                pp = nd.get("props", {}).get("pageProps", {}) if isinstance(nd, dict) else {}
+                job = pp.get("job") if isinstance(pp, dict) else None
+                if isinstance(job, dict) and job.get("name"):
+                    g_role = strip_ai_dashes(str(job.get("name") or "")).strip()[:140]
+                    co_obj = job.get("company") if isinstance(job.get("company"), dict) else {}
+                    g_co = strip_ai_dashes(str(co_obj.get("name") or host.split(".")[0].capitalize())).strip()[:100]
+                    parts = []
+                    for field in ("description", "responsibilities", "prerequisites", "additionalInformation"):
+                        val = job.get(field)
+                        if isinstance(val, str) and val.strip():
+                            parts.append(_html_to_clean_lines(val, min_len=8))
+                    jd_body = strip_ai_dashes("\n\n".join(p for p in parts if p)).strip()
+                    if len(jd_body) >= 60:
+                        return g_co, g_role, jd_body[:16000]
+            except Exception:
+                pass
+    return None
+
+
 def fetch_jd_from_url(url: str):
     if not is_safe_public_url(url):
         return None, None, None, "URL bloqueada ou invalida (apenas links publicos HTTPS sao permitidos)."
@@ -1182,6 +1255,13 @@ def fetch_jd_from_url(url: str):
             )
         return None, None, None, "O LinkedIn limitou a leitura automatica deste link (authwall). Cole o texto da JD no campo abaixo para o match exato."
 
+    structured = _extract_structured_jd(raw, host)
+    if structured:
+        s_co, s_role, s_jd = structured
+        if s_co == "Target Company" and (host == "google.com" or host.endswith(".google.com")):
+            s_co = "Google"
+        return s_co, s_role, s_jd, None
+
     m_title = re.search(r"<title[^>]*>(.*?)</title>", raw, re.S | re.I)
     page_title = strip_ai_dashes(html_lib.unescape(re.sub(r"\s+", " ", m_title.group(1))).strip()) if m_title else ""
 
@@ -1190,10 +1270,21 @@ def fetch_jd_from_url(url: str):
     lines = [re.sub(r"\s+", " ", l).strip() for l in text.splitlines() if len(l.strip()) > 20]
     jd_text = strip_ai_dashes("\n".join(lines)[:16000])
 
+    if len(jd_text) < 120:
+        m_meta = re.search(r'<meta[^>]+(?:name=["\']description["\']|property=["\']og:description["\'])[^>]+content=["\'](.*?)["\']', raw, re.S | re.I)
+        if m_meta:
+            meta_txt = strip_ai_dashes(html_lib.unescape(m_meta.group(1)).strip())
+            if len(meta_txt) >= 80:
+                jd_text = meta_txt[:16000]
+
     clean_host = host[4:] if host.startswith("www.") else host
     guess_company = clean_host.split(".")[0].capitalize() if clean_host else "Target Company"
     guess_role = page_title[:120]
-    if " at " in page_title:
+    if " @ " in page_title:
+        parts = page_title.split(" @ ", 1)
+        guess_role = parts[0].strip()
+        guess_company = parts[1].split("|")[0].split("-")[0].strip()
+    elif " at " in page_title:
         parts = page_title.split(" at ", 1)
         guess_role = parts[0].strip()
         guess_company = parts[1].split("|")[0].split("-")[0].strip()
@@ -1205,6 +1296,8 @@ def fetch_jd_from_url(url: str):
 
     if clean_host == "google.com" or clean_host.endswith(".google.com"):
         guess_company = "Google"
+    if len(jd_text.strip()) < 80:
+        return None, None, None, "A pagina exige JavaScript ou bloqueou leitura automatica. Cole o texto da JD manualmente."
     return strip_ai_dashes(guess_company), strip_ai_dashes(guess_role), jd_text, None
 
 
