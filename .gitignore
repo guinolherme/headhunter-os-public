@@ -12,7 +12,12 @@ radar_diario/
 resumes/tailored/
 resumes/*.pdf
 
-# OS & Python cache
+# OS, runtime locks & Python cache
 .DS_Store
 __pycache__/
 *.pyc
+*.mp4
+*.lock
+.*.lock
+dashboard/autopilot_queue.json
+applications/
